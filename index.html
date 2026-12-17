@@ -1,0 +1,3425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频数据处理工具 · VideoDataTool</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f766e'/%3E%3Crect x='7' y='10' width='14' height='12' rx='3' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M23 13l4-2.5v11L23 19z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg:#f6f9f8; --glow1:rgba(13,148,136,.07); --glow2:rgba(8,145,178,.055);
+    --card:#fff; --card-soft:#f2f7f6; --input:#fff;
+    --line:#d9e5e2; --line-soft:#eaf2f0;
+    --text:#122b2a; --muted:#5b7370; --faint:#8ba39f;
+    --primary:#0f766e; --primary2:#0d9488; --accent:#0891b2;
+    --primary-soft:#e4f4f1; --primary-line:#bfe0da;
+    --danger:#c2413b; --danger-soft:#fdf2f1; --danger-line:#f0cdca;
+    --ok:#0f766e; --ok-soft:#e4f4f1;
+    --warn:#b45309; --warn-soft:#fff6e6;
+    --shadow:0 1px 2px rgba(18,43,42,.045);
+    --shadow-lg:0 20px 56px rgba(18,43,42,.20);
+    --log-bg:#0b1a1a; --log-fg:#c4e8e1; --log-head:#102827;
+    --hero1:#ffffff; --hero2:#f3faf8; --hero3:#e4f4f1;
+  }
+  html[data-theme="dark"] {
+    --bg:#08110f; --glow1:rgba(45,212,191,.12); --glow2:rgba(34,211,238,.08);
+    --card:#0f1d1b; --card-soft:#142724; --input:#0c1a18;
+    --line:#243c38; --line-soft:#1b302d;
+    --text:#e6f4f1; --muted:#8fb3ad; --faint:#648b85;
+    --primary:#2dd4bf; --primary2:#5eead4; --accent:#22d3ee;
+    --primary-soft:#12332f; --primary-line:#1f4d46;
+    --danger:#fb8b84; --danger-soft:#3a1c1b; --danger-line:#6c2f2c;
+    --ok:#5eead4; --ok-soft:#12332f;
+    --warn:#fcd34d; --warn-soft:#3a2c0f;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+    --shadow-lg:0 24px 64px rgba(0,0,0,.6);
+    --log-bg:#050e0d; --log-fg:#b6e6dd; --log-head:#0b1c1a;
+    --hero1:#0f1d1b; --hero2:#122723; --hero3:#15302b;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0; min-height:100vh; color:var(--text); background:var(--bg);
+    font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background-image:radial-gradient(900px 420px at 12% -8%,var(--glow1),transparent 70%),
+                     radial-gradient(760px 380px at 92% 2%,var(--glow2),transparent 72%);
+    background-attachment:fixed; transition:background-color .3s,color .3s;
+  }
+  .wrap { max-width:1060px; margin:0 auto; padding:22px 22px 46px; }
+  .ic { width:16px; height:16px; flex:none; fill:none; stroke:currentColor;
+        stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .hero {
+    position:relative; overflow:hidden; border-radius:10px; padding:20px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;
+    background:linear-gradient(105deg,var(--hero1),var(--hero2) 62%,var(--hero3));
+    border:1px solid var(--line); border-left:4px solid var(--primary);
+    box-shadow:var(--shadow); color:var(--text);
+  }
+  .hero::before { content:""; position:absolute; width:280px; height:280px; right:-60px; top:-160px;
+    border-radius:50%; background:radial-gradient(circle,rgba(13,148,136,.10),transparent 68%); }
+  .hero::after { content:""; position:absolute; width:200px; height:200px; right:140px; bottom:-160px;
+    border-radius:50%; background:radial-gradient(circle,rgba(8,145,178,.07),transparent 68%); }
+  .hero > * { position:relative; z-index:1; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .brand-icon { width:44px; height:44px; border-radius:9px; display:grid; place-items:center;
+    background:var(--primary); color:var(--card); }
+  .brand-icon .ic { width:24px; height:24px; stroke-width:1.7; }
+  .brand h1 { margin:0; font-size:20px; font-weight:750; letter-spacing:.2px; }
+  .brand .sub { font-size:12px; color:var(--muted); margin-top:3px; letter-spacing:.2px; }
+  .hero-right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .hero-right #sync_btn { height:30px; padding:0 11px; font-size:12px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:6px;
+    font-size:12px; font-weight:600; background:var(--card);
+    border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .badge .dot { width:7px; height:7px; border-radius:50%; background:var(--ok);
+    box-shadow:0 0 0 3px rgba(15,118,110,.15); animation:pulse 2.2s infinite; }
+  .badge.preview .dot { background:#d97706; box-shadow:0 0 0 3px rgba(217,119,6,.2); animation:none; }
+  .badge.offline .dot { background:var(--danger); box-shadow:0 0 0 3px rgba(194,65,59,.18); animation:none; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 3px rgba(15,118,110,.15)} 50%{box-shadow:0 0 0 6px rgba(15,118,110,.05)} }
+  .icon-btn { width:34px; height:34px; padding:0; display:grid; place-items:center; border-radius:7px;
+    background:var(--card); border:1px solid var(--line); color:var(--muted); }
+  .icon-btn:hover { background:var(--primary-soft) !important; border-color:var(--primary-line) !important; color:var(--primary); }
+  .icon-btn .ic { width:18px; height:18px; }
+  .panel { display:none; }
+  .panel.active { display:block; animation:fadeUp .32s ease both; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:18px 20px; margin-bottom:14px; box-shadow:var(--shadow); transition:border-color .2s; }
+  .card:hover { border-color:var(--primary-line); }
+  .card h2 { display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:700;
+    margin:0 0 16px; color:var(--text); letter-spacing:.2px; }
+  .card h2 .step { width:22px; height:22px; border-radius:5px; display:grid; place-items:center;
+    font-size:11.5px; font-weight:700; color:var(--card); flex:none;
+    background:var(--primary); }
+  .card h2::after { content:""; flex:1; height:1px; background:var(--line-soft); margin-left:4px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+
+  .row { display:flex; align-items:center; gap:9px; margin-bottom:11px; min-height:36px; }
+  .row:last-child { margin-bottom:0; }
+  .row > label:first-child { width:118px; flex:none; color:var(--muted); font-size:12.5px; }
+  .row input[type=text], .row input[type=number], .row select {
+    flex:1; min-width:0; height:36px; padding:0 11px; border:1px solid var(--line);
+    border-radius:9px; background:var(--input); color:var(--text); font-size:13px;
+    font-family:inherit; transition:border-color .18s,box-shadow .18s; }
+  .row select { appearance:none; padding-right:30px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2388a0bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 9px center; background-size:15px; }
+  .row input::placeholder { color:var(--faint); }
+  .row input:focus, .row select:focus { outline:0; border-color:var(--primary);
+    box-shadow:0 0 0 3px rgba(13,148,136,.18); }
+  /* 路径设置：输入框收窄、整行更紧凑 */
+  .path-row input[type=text] { flex:0 1 330px; max-width:48%; height:31px;
+    font-size:12.5px; padding:0 9px; }
+  .path-row .mini { height:31px; padding:0 10px; font-size:12px; }
+  .model-info { margin:-3px 0 11px 118px; padding:7px 10px; border-radius:8px;
+    background:var(--primary-soft); border:1px solid var(--primary-line);
+    font-size:12px; color:var(--text); line-height:1.7; word-break:break-all; }
+  .model-info b { color:var(--primary); }
+  .model-info .cls-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .model-info .cls-chips span { font-size:11px; font-weight:600; padding:2px 9px;
+    border-radius:99px; border:1px solid transparent; white-space:nowrap; }
+  .model-info .cls-tip { margin-top:6px; font-size:11px; color:var(--muted); }
+  .row .unit { color:var(--primary); font-size:11.5px; white-space:nowrap;
+    background:var(--primary-soft); padding:4px 9px; border-radius:7px; font-weight:600; }
+  .fixed-val { flex:1; font-size:12.5px; color:var(--ok); font-weight:600;
+    background:var(--ok-soft); border-radius:9px; padding:8px 11px; }
+  .fixed-box { margin-top:12px; padding:10px 12px; border-radius:9px; background:var(--card-soft);
+    border:1px solid var(--line); font-size:12px; color:var(--muted); line-height:1.8; }
+  .fixed-box b { color:var(--text); font-weight:600; }
+  .mini { height:36px; padding:0 12px; font-size:12.5px; display:inline-flex;
+    align-items:center; gap:6px; white-space:nowrap; }
+  .mini .ic { width:14px; height:14px; }
+  button { font:inherit; cursor:pointer; border-radius:7px; padding:9px 16px;
+    border:1px solid var(--line); background:var(--card); color:var(--text);
+    transition:.18s; font-weight:600; font-size:13px; display:inline-flex;
+    align-items:center; gap:8px; justify-content:center; }
+  button .ic { width:16px; height:16px; }
+  button:hover:not(:disabled) { border-color:var(--primary-line); background:var(--primary-soft); color:var(--primary); }
+  button:active:not(:disabled) { transform:none; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { color:var(--card); border-color:var(--primary); background:var(--primary); }
+  button.primary:hover:not(:disabled) { background:var(--primary2); border-color:var(--primary2); color:var(--card); }
+  button.danger { color:var(--danger); border-color:var(--danger-line); background:var(--danger-soft); }
+  button.danger:hover:not(:disabled) { background:var(--danger); border-color:transparent; color:#fff; }
+  button.danger-solid { color:#fff; border-color:transparent; background:var(--danger); }
+  button.danger-solid:hover:not(:disabled) { background:#a9352f; border-color:transparent; }
+  html[data-theme="dark"] button.primary { background:#0f766e; color:#fff; }
+  html[data-theme="dark"] button.primary:hover:not(:disabled) { background:#0d9488; border-color:transparent; }
+  html[data-theme="dark"] button.danger-solid { background:#a9352f; color:#fff; }
+  .note { color:var(--muted); font-size:12px; margin:12px 0 0; line-height:1.65;
+    padding-left:11px; border-left:3px solid var(--primary); }
+  .warn-note { border-left-color:var(--danger-line); color:var(--danger); }
+  .ops { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .chk, .radio { display:inline-flex; align-items:center; gap:8px; color:var(--text);
+    font-size:12.8px; cursor:pointer; user-select:none; }
+  .radio { margin-right:20px; }
+  input[type=checkbox], input[type=radio] { appearance:none; -webkit-appearance:none; margin:0;
+    width:16px; height:16px; flex:none; cursor:pointer; border:1.5px solid var(--line);
+    background:var(--input); transition:.15s; }
+  input[type=checkbox] { border-radius:5px; }
+  input[type=radio] { border-radius:50%; }
+  input[type=checkbox]:checked { background-color:var(--primary); border-color:var(--primary);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.2l3 3 6-6.4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size:100% 100%; }
+  input[type=radio]:checked { border-color:var(--primary); background:var(--primary);
+    box-shadow:inset 0 0 0 3.5px var(--card); }
+  input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline:0; box-shadow:0 0 0 3px rgba(13,148,136,.22); }
+  .err { color:var(--danger); font-size:12px; font-weight:600; min-height:16px; margin-left:6px; }
+
+  details.adv { border:1px dashed var(--line); border-radius:10px; padding:0 14px; background:var(--card-soft); }
+  details.adv summary { cursor:pointer; padding:11px 0; font-size:12.8px; color:var(--muted);
+    font-weight:600; list-style:none; }
+  details.adv summary::-webkit-details-marker { display:none; }
+  details.adv summary::before { content:'▸'; display:inline-block; margin-right:9px;
+    color:var(--primary); transition:transform .2s; }
+  details.adv[open] summary::before { transform:rotate(90deg); }
+  details.adv .adv-body { padding:4px 0 14px; }
+
+  #stats_wrap { display:none; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .stat { background:var(--card-soft); border:1px solid var(--line); border-radius:11px; padding:12px 14px; }
+  .stat .k { font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .stat .k .ic { width:13px; height:13px; }
+  .stat .v { font-size:22px; font-weight:750; margin-top:5px; letter-spacing:-.5px;
+    font-variant-numeric:tabular-nums; color:var(--primary); }
+  .stat.hl .v { color:var(--ok); }
+  .stat.skip .v { color:var(--warn); }
+
+  .clean-paths { display:grid; gap:6px; padding:11px 13px; border-radius:9px;
+    background:var(--card-soft); border:1px solid var(--line); font-size:12px;
+    font-family:Consolas,"Courier New",monospace; word-break:break-all;
+    color:var(--muted); margin-bottom:13px; }
+  .clean-paths b { color:var(--text); font-family:inherit; }
+  .summary { background:var(--primary-soft); border:1px solid var(--primary-line); border-radius:10px;
+    padding:11px 14px; font-size:12.8px; margin-bottom:12px; color:var(--text); font-weight:600; }
+  #plan_list { max-height:240px; overflow:auto; border:1px solid var(--line); border-radius:10px;
+    font-size:12px; background:var(--card-soft); }
+  .plan-row, #plan_list > div { display:flex; align-items:center; gap:10px; padding:8px 12px;
+    border-bottom:1px solid var(--line-soft); font-family:Consolas,"Courier New",monospace; }
+  .plan-row:last-child, #plan_list > div:last-child { border-bottom:0; }
+  .plan-row:hover { background:var(--primary-soft); }
+  .plan-no { flex:none; min-width:26px; height:20px; padding:0 5px; border-radius:6px;
+    display:grid; place-items:center; background:var(--card); border:1px solid var(--line);
+    color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
+  .prow-ic { flex:none; color:var(--primary); display:grid; place-items:center; }
+  .prow-ic .ic { width:15px; height:15px; }
+  .plan-tx { word-break:break-all; color:var(--text); }
+  .empty { color:var(--muted); font-family:inherit; justify-content:center; padding:22px !important; }
+
+  .bar { height:8px; background:var(--line-soft); border-radius:4px; overflow:hidden; border:1px solid var(--line); }
+  .bar > div { position:relative; height:100%; width:0; border-radius:4px;
+    background:var(--primary2); transition:width .3s ease; }
+  .statusline { display:flex; justify-content:space-between; gap:14px; font-size:12px;
+    color:var(--muted); margin:9px 0 13px; }
+  .statusline span:first-child { font-weight:700; color:var(--primary); font-variant-numeric:tabular-nums; }
+  .statusline span:last-child { text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .logbox { border-radius:11px; overflow:hidden; border:1px solid var(--line); }
+  .loghead { display:flex; align-items:center; gap:9px; padding:9px 13px;
+    background:var(--log-head); color:#9fb4d6; font-size:11.5px; font-weight:600; }
+  .dots { display:flex; gap:5px; }
+  .dots i { width:9px; height:9px; border-radius:50%; display:block; }
+  .dots i:nth-child(1){background:#fb7185} .dots i:nth-child(2){background:#fbbf24} .dots i:nth-child(3){background:#4ade80}
+  .loghead .tag { margin-left:auto; opacity:.65; font-weight:500; }
+  pre#log { background:var(--log-bg); color:var(--log-fg); padding:13px 15px; margin:0;
+    height:220px; overflow:auto; font:12px/1.65 Consolas,"SF Mono","Courier New",monospace;
+    white-space:pre-wrap; word-break:break-all; }
+  pre#log::-webkit-scrollbar, #plan_list::-webkit-scrollbar, .mlist::-webkit-scrollbar { width:9px; }
+  pre#log::-webkit-scrollbar-thumb, #plan_list::-webkit-scrollbar-thumb, .mlist::-webkit-scrollbar-thumb {
+    background:var(--line); border-radius:9px; border:2px solid transparent; background-clip:padding-box; }
+
+  .mask { display:none; position:fixed; inset:0; background:rgba(8,15,30,.55);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    align-items:center; justify-content:center; z-index:40; padding:18px; }
+  /* 确认框必须盖在标注 / 复核弹窗之上，否则看起来像「关不掉」 */
+  #picker_mask { z-index:50; }
+  #confirm_mask { z-index:70; }
+  #export_save_mask { z-index:60; }
+  .modal { background:var(--card); color:var(--text); border:1px solid var(--line);
+    border-radius:16px; width:min(700px,94vw); max-height:82vh; display:flex; flex-direction:column;
+    box-shadow:var(--shadow-lg); animation:pop .22s ease both; }
+  @keyframes pop { from{opacity:0;transform:scale(.96) translateY(10px)} to{opacity:1;transform:none} }
+  .mhead { display:flex; align-items:center; gap:10px; padding:15px 19px;
+    border-bottom:1px solid var(--line); font-weight:700; font-size:14px; }
+  .mhead .ic { color:var(--primary); width:18px; height:18px; }
+  .mhead .x { margin-left:auto; width:30px; height:30px; padding:0; border:0;
+    background:transparent; color:var(--muted); }
+  .mhead .x:hover { background:var(--card-soft); border:0; transform:none; }
+  .mpath { margin:13px 19px 0; padding:9px 12px; font-size:12px; color:var(--muted);
+    background:var(--card-soft); border:1px solid var(--line); border-radius:9px;
+    font-family:Consolas,monospace; word-break:break-all; }
+  .mlist { flex:1; overflow:auto; padding:12px 14px 14px; min-height:180px; }
+  .prow { display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:9px;
+    cursor:pointer; font-size:12.8px; font-family:Consolas,"Courier New",monospace; transition:background .15s; }
+  .prow:hover { background:var(--primary-soft); color:var(--primary); }
+  .prow-tx { word-break:break-all; flex:1; }
+  .prow.up { color:var(--muted); }
+  .prow.up .prow-ic { color:var(--muted); }
+  .prow.file .prow-ic { color:var(--ok); }
+  .prow-tag { flex:none; font-size:10.5px; padding:2px 7px; border-radius:5px;
+    background:var(--ok-soft); color:var(--ok); font-family:inherit; font-weight:600; }
+  .mfoot { padding:13px 19px; border-top:1px solid var(--line);
+    display:flex; justify-content:flex-end; gap:9px; flex-wrap:wrap; }
+  .mbody { padding:20px 22px; font-size:13px; line-height:1.8; color:var(--text);
+    white-space:pre-line; max-height:46vh; overflow:auto; }
+  .confirm-modal { width:min(470px,94vw); }
+  /* 导出数据集保存对话框：清爽卡片式表单 */
+  .export-modal { width:min(560px,94vw); }
+  .exp-head { padding:17px 20px; gap:12px; }
+  .exp-icon { flex:none; width:38px; height:38px; border-radius:11px; display:grid;
+    place-items:center; background:var(--primary-soft); color:var(--primary); }
+  .exp-icon .ic { width:20px; height:20px; }
+  .exp-heading { display:flex; flex-direction:column; gap:2px; line-height:1.35; }
+  .exp-heading b { font-size:15px; }
+  .exp-heading small { font-size:11.5px; color:var(--muted); font-weight:500; }
+  .exp-body { padding:18px 20px 20px; max-height:none; white-space:normal; }
+  .exp-summary { display:flex; align-items:center; gap:9px; padding:11px 13px;
+    margin-bottom:17px; border-radius:10px; background:var(--primary-soft);
+    border:1px solid var(--primary-line); color:var(--text); font-size:12.5px;
+    font-weight:600; line-height:1.5; }
+  .exp-summary::before { content:""; width:7px; height:7px; border-radius:50%;
+    background:var(--primary); flex:none; }
+  .exp-label { display:block; font-size:12px; font-weight:700; color:var(--muted);
+    margin:0 0 7px; }
+  .exp-input-row { display:flex; gap:8px; }
+  .exp-input-row input { flex:1; min-width:0; height:38px; padding:0 12px;
+    border:1px solid var(--line); border-radius:9px; background:var(--input);
+    color:var(--text); font:inherit; font-size:13px; }
+  .exp-input-row input:focus { outline:0; border-color:var(--primary);
+    box-shadow:0 0 0 3px rgba(13,148,136,.18); }
+  .exp-input-row input::placeholder { color:var(--faint); }
+  .exp-browse { height:38px; flex:none; }
+  .exp-hint { font-size:11px; color:var(--faint); margin:6px 0 16px; line-height:1.5; }
+  .exp-foot { padding:14px 20px; }
+  .exp-foot .primary { min-width:120px; }
+  #toast { position:fixed; right:24px; bottom:24px; z-index:80; padding:12px 18px;
+    border-radius:11px; background:var(--text); color:var(--card); font-size:13px;
+    font-weight:600; box-shadow:var(--shadow-lg); opacity:0; transform:translateY(12px);
+    pointer-events:none; transition:.25s; }
+  #toast.show { opacity:1; transform:none; }
+  footer { text-align:center; color:var(--faint); font-size:11.5px; margin-top:24px; line-height:1.8; }
+  @media (max-width:780px) {
+    .wrap { padding:14px 13px 34px; }
+    .grid { grid-template-columns:1fr; }
+    .hero { padding:18px; }
+    .brand h1 { font-size:17px; }
+    .row > label:first-child { width:96px; }
+    .model-info { margin-left:0; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+
+  /* ---------- 人工复核 / 在线标注 ---------- */
+  .modal.wide { width:min(1180px,96vw); max-height:92vh; }
+  .modal.xwide { width:min(1340px,97vw); max-height:94vh; }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    padding:11px 17px; border-bottom:1px solid var(--line); }
+  .toolbar .sep { flex:1; }
+  .toolbar .cnt { font-size:12px; color:var(--muted); font-weight:600;
+    background:var(--card-soft); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  .cnt.big { font-size:13.5px; font-weight:800; color:var(--primary);
+    background:var(--primary-soft); border-color:var(--primary-line);
+    padding:6px 14px; font-variant-numeric:tabular-nums; }
+  .bar.big { height:12px; }
+  .toolbar select { height:32px; padding:0 9px; border:1px solid var(--line); border-radius:8px;
+    background:var(--input); color:var(--text); font:inherit; font-size:12.5px; }
+  .toolbar button.mini { height:32px; }
+  /* 单张大图复核 */
+  .modal.rv-modal { height:min(94vh,1080px); }
+  .rv-stage { position:relative; flex:1; min-height:0;
+    background:var(--log-bg); overflow:hidden; }
+  /* 绝对定位 + object-fit:contain：大图自动缩小、小图放大铺满，且永不溢出被裁 */
+  .rv-stage img { position:absolute; inset:12px; width:calc(100% - 24px);
+    height:calc(100% - 24px); object-fit:contain; border-radius:6px; }
+  .rv-stage.marked { box-shadow:inset 0 0 0 3px var(--danger); }
+  .rv-empty { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    color:var(--muted); font-size:13px; display:none; text-align:center; line-height:1.9; }
+  .rv-flag { position:absolute; top:18px; left:18px; display:none; padding:6px 14px;
+    border-radius:999px; background:var(--danger); color:#fff; font-size:12.5px;
+    font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  .rv-badge { font-size:11px; font-weight:700; color:var(--ok); background:var(--ok-soft);
+    border:1px solid rgba(5,150,105,.35); border-radius:999px; padding:3px 10px; }
+  .rv-tip { font-size:11.5px; color:var(--muted); }
+  .toolbar.rv-foot { border-top:1px solid var(--line); border-bottom:0; }
+  .anno-body { display:grid; grid-template-columns:230px minmax(0,1fr) 272px; flex:1; min-height:0; }
+  .anno-stage { position:relative; padding:48px 10px 8px; overflow:auto; background:var(--card-soft);
+    min-width:0; min-height:0; display:grid; place-items:center; }
+  .anno-stage-progress { position:absolute; top:6px; left:10px; right:10px;
+    display:flex; flex-direction:column; gap:4px; z-index:4; }
+  .asp-main { display:flex; align-items:center; gap:10px; }
+  .asp-main > span { flex:none; font-size:11px; font-weight:700; color:var(--muted); white-space:nowrap; }
+  .anno-stage-progress-bar { flex:1; height:5px; border-radius:3px; background:var(--line-soft); overflow:hidden; }
+  .anno-stage-progress-bar > div { height:100%; width:0; background:var(--primary2); transition:width .25s; }
+  /* v6：canvas 内部分辨率保持原图像素，显示尺寸由 CSS 单独控制，避免大图缩小时清晰度下降 */
+  #anno_canvas { display:block; max-width:none; border-radius:8px;
+    cursor:default; background:#0c1526; box-shadow:var(--shadow); }
+  #anno_canvas.armed { cursor:crosshair; }
+  .anno-side { border-left:1px solid var(--line); padding:13px 15px; overflow:auto;
+    display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .anno-side label { font-size:11.5px; color:var(--muted); font-weight:600;
+    display:block; margin-bottom:5px; }
+  .anno-side input[type=text], .anno-side select { width:100%; height:33px; padding:0 10px;
+    border:1px solid var(--line); border-radius:8px; background:var(--input);
+    color:var(--text); font:inherit; font-size:12.5px; }
+  .box-list { flex:1; min-height:110px; max-height:290px; overflow:auto;
+    border:1px solid var(--line); border-radius:9px; background:var(--card-soft); }
+  .boxrow { display:flex; align-items:center; gap:8px; padding:8px 10px; cursor:pointer;
+    border-bottom:1px solid var(--line-soft); font-size:11.5px; }
+  .boxrow:last-child { border-bottom:0; }
+  .boxrow:hover { background:var(--primary-soft); }
+  .boxrow.sel { background:var(--primary-soft); color:var(--primary); }
+  .boxrow .bn { flex:none; min-width:20px; max-width:96px; height:20px; padding:0 6px;
+    border-radius:6px; display:grid; place-items:center; background:var(--card);
+    border:1px solid var(--line); font-weight:700; font-size:10.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .boxrow .bt { flex:1; word-break:break-all; font-family:Consolas,monospace; }
+  .boxrow .bx { flex:none; width:22px; height:22px; padding:0; border:0;
+    background:transparent; color:var(--danger); display:grid; place-items:center; }
+  .boxrow .bx:hover { background:var(--danger-soft); border:0; transform:none; }
+  .boxrow .bx .ic { width:13px; height:13px; }
+  .anno-hint { font-size:11px; color:var(--muted); line-height:1.7;
+    background:var(--card-soft); border:1px dashed var(--line);
+    border-radius:9px; padding:9px 11px; }
+  .anno-hint kbd, .rv-tip kbd { background:var(--card); border:1px solid var(--line); border-radius:4px;
+    padding:1px 5px; font-family:Consolas,monospace; font-size:10.5px; }
+  .anno-hint code { font-family:Consolas,monospace; font-size:10.5px; background:var(--card);
+    border:1px solid var(--line); border-radius:4px; padding:1px 4px; }
+  .class-chips { display:flex; gap:5px; flex-wrap:wrap; }
+  .class-chips span { font-size:10.5px; padding:3px 8px; border-radius:99px;
+    background:var(--primary-soft); color:var(--primary); border:1px solid var(--primary-line); }
+  /* 复核翻页进度 */
+  .rv-progress { padding:10px 17px 12px; border-bottom:1px solid var(--line);
+    background:var(--card-soft); }
+  .rv-plead { display:flex; justify-content:space-between; align-items:baseline;
+    font-size:11.5px; color:var(--muted); margin-bottom:7px; }
+  .rv-plead b { color:var(--primary); font-size:13px; font-weight:800;
+    font-variant-numeric:tabular-nums; }
+  /* 标注进度徽章 / 自动保存状态 */
+  .anno-pill { font-size:12.5px; font-weight:800; padding:6px 10px; border-radius:99px;
+    color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums;
+    background:var(--primary); box-shadow:none;
+    width:104px; display:inline-flex; align-items:center; justify-content:center;
+    box-sizing:border-box; overflow:hidden; }
+  .save-state { font-size:11.5px; font-weight:700; padding:6px 8px; border-radius:8px;
+    white-space:nowrap; background:var(--ok-soft); color:var(--ok);
+    border:1px solid rgba(5,150,105,.3);
+    width:132px; display:inline-flex; align-items:center; justify-content:center;
+    box-sizing:border-box; overflow:hidden; }
+  .save-state.pending { background:var(--warn-soft); color:var(--warn); border-color:rgba(217,119,6,.3); }
+  .save-state.err { background:var(--danger-soft); color:var(--danger); border-color:var(--danger-line); }
+  /* 图片列表面板 */
+  .anno-files { border-right:1px solid var(--line); display:flex; flex-direction:column;
+    min-height:0; min-width:0; background:var(--card); }
+  .af-head { display:flex; align-items:center; gap:6px; padding:10px 10px 8px;
+    border-bottom:1px solid var(--line); font-size:12.5px; font-weight:700; white-space:nowrap; }
+  .af-head .ic { color:var(--primary); flex:none; }
+  .af-filter { margin-left:auto; display:flex; gap:2px; flex:none; }
+  /* v1.15.2：筛选行移到顶部工具栏后，取消左对齐的 margin-left:auto；v1.15.3：删除按钮改为紧跟筛选，不再用 .sep 撑开 */
+  #anno_toolbar .af-filter { margin-left:0; }
+  .af-fb { border:1px solid var(--line); background:var(--card-soft); color:var(--muted);
+    font-size:10px; font-weight:700; padding:2px 5px; border-radius:6px; cursor:pointer;
+    font-family:inherit; line-height:1.3; white-space:nowrap; }
+  .af-fb:hover { border-color:var(--primary-line); color:var(--primary); }
+  .af-fb.on { background:var(--primary-soft); border-color:var(--primary-line); color:var(--primary); }
+  /* v1.4.14 按标签检索：标签下拉（无图片的类别置灰不可选） */
+  .af-label-sel, .rv-label-sel { max-width:130px; border:1px solid var(--line);
+    background:var(--card-soft); color:var(--text); font-size:10.5px; font-weight:700;
+    padding:2px 4px; border-radius:6px; cursor:pointer; font-family:inherit;
+    line-height:1.3; white-space:nowrap; }
+  .af-label-sel:focus, .rv-label-sel:focus { border-color:var(--primary-line); outline:none; }
+  .af-label-sel option:disabled, .rv-label-sel option:disabled { color:var(--muted); opacity:.45; }
+  /* v1.4：图片列表标题后面的「900 张」计数已按要求去掉 */
+  .af-progress { padding:12px 14px; border-bottom:1px solid var(--line);
+    background:var(--card-soft); }
+  .af-lead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:9px; }
+  .af-lead span { font-size:11.5px; color:var(--muted); font-weight:600; }
+  .af-lead b { font-size:19px; font-weight:800; color:var(--primary);
+    font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+  .af-sub { margin-top:8px; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; }
+  .af-sub b { color:var(--ok); }
+  .af-list { position:relative; flex:1; overflow:auto; padding:8px; }
+  .af-row { display:flex; align-items:center; gap:8px; padding:8px 9px; border-radius:8px;
+    cursor:pointer; font-size:11.5px; margin-bottom:3px; border:1px solid transparent; transition:background .15s; }
+  .af-row:hover { background:var(--primary-soft); }
+  .af-row.cur { background:var(--primary-soft); border-color:var(--primary-line);
+    color:var(--primary); font-weight:700; }
+  .af-row .af-n { flex:none; width:23px; height:23px; border-radius:6px; display:grid;
+    place-items:center; background:var(--card-soft); border:1px solid var(--line);
+    font-size:10px; font-variant-numeric:tabular-nums; font-weight:600; }
+  .af-row .af-t { flex:1; min-width:0; word-break:break-all;
+    font-family:Consolas,monospace; line-height:1.35; }
+  .af-row .af-s { flex:none; font-size:10px; font-weight:700; padding:2px 7px;
+    border-radius:99px; background:var(--line-soft); color:var(--muted); font-family:inherit; }
+  .af-row.done .af-s { background:var(--ok-soft); color:var(--ok); }
+  .af-row.done .af-n { background:var(--ok-soft); border-color:rgba(5,150,105,.3); color:var(--ok); }
+  .af-foot { padding:9px 12px; border-top:1px solid var(--line); display:flex; gap:6px; }
+  .af-foot button { flex:1; height:30px; font-size:11.5px; padding:0 8px; }
+  @media (max-width:1080px) {
+    .anno-body { grid-template-columns:216px minmax(0,1fr) 270px; }
+  }
+  @media (max-width:860px) {
+    .anno-body { grid-template-columns:1fr; overflow:auto; }
+    .anno-files { border-right:0; border-bottom:1px solid var(--line); max-height:200px; }
+    .af-list { max-height:96px; }
+    .anno-stage { min-height:280px; }
+    .anno-side { border-left:0; border-top:1px solid var(--line); }
+  }
+
+  /* ---------- 横向步骤条：下划线式导航 ---------- */
+  .steps { display:flex; align-items:stretch; gap:0; margin:18px 0 14px;
+    border-bottom:3px solid var(--line); overflow-x:auto; padding-bottom:0; }
+  .step-btn { flex:0 0 auto; min-width:0; display:flex; align-items:center; justify-content:center;
+    gap:9px; padding:12px 26px; border:0; border-bottom:3px solid transparent; margin-bottom:-3px;
+    border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-size:15.5px; font-weight:750;
+    white-space:nowrap; box-shadow:none; cursor:pointer;
+    transition:background .18s,color .18s,border-color .18s; }
+  .step-btn > span { width:22px; height:22px; border-radius:6px; display:grid; place-items:center;
+    background:var(--line-soft); color:var(--muted); font-size:12px; flex:none; }
+  .step-btn:hover:not(:disabled) { transform:none; border-color:transparent;
+    border-bottom-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+  .step-btn.active { color:var(--primary); border-color:transparent;
+    border-bottom-color:var(--primary); background:var(--primary-soft); box-shadow:none; }
+  .step-btn.active > span { background:var(--primary); color:var(--card); }
+
+  /* ---------- v1.1 新增样式 ---------- */
+  .elapsed-badge { font-size:12px; font-weight:750; color:var(--primary);
+    background:var(--primary-soft); border:1px solid var(--primary-line);
+    border-radius:99px; padding:3px 11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rv-pending-btn { background:var(--warn-soft) !important; color:var(--warn) !important;
+    border-color:#f0c674 !important; font-weight:800; }
+  .rv-pending-btn:hover:not(:disabled) { background:#fde9b8 !important; color:var(--warn) !important; }
+  .rv-pending-panel { position:absolute; top:14px; right:14px; width:min(360px,44%);
+    max-height:calc(100% - 28px); display:none; flex-direction:column; z-index:6;
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow-lg); overflow:hidden; }
+  .rv-pending-panel.show { display:flex; }
+  .rv-pp-head { display:flex; align-items:center; gap:8px; padding:10px 13px;
+    border-bottom:1px solid var(--line); font-size:12.5px; font-weight:750; }
+  .rv-pp-head .sep { flex:1; }
+  .rv-pp-list { overflow:auto; padding:8px; flex:1; min-height:80px; }
+  .rv-pp-row { display:flex; align-items:center; gap:8px; padding:7px 9px;
+    border-bottom:1px solid var(--line-soft); font-size:11.5px; }
+  .rv-pp-row:last-child { border-bottom:0; }
+  .rv-pp-row .nm { flex:1; min-width:0; word-break:break-all;
+    font-family:Consolas,monospace; color:var(--text); }
+  .rv-pp-row button { height:26px; padding:0 9px; font-size:11px; flex:none; }
+  .rv-pp-foot { padding:9px 12px; border-top:1px solid var(--line); display:flex; gap:8px; }
+  .rv-pp-foot button { flex:1; }
+  .class-pick { display:flex; flex-wrap:wrap; gap:6px; }
+  .class-pick span { cursor:pointer; font-size:11.5px; font-weight:700; padding:5px 11px;
+    border-radius:99px; border:1px solid var(--primary-line);
+    background:var(--card-soft); color:var(--muted); user-select:none; transition:.15s; }
+  .class-pick span:hover { background:var(--primary-soft); color:var(--primary); }
+  .class-pick span.on { background:var(--primary); color:var(--card); border-color:var(--primary); }
+  .mask.fs { padding:0; }
+  .modal.xwide.fs { width:100vw; height:100vh; max-height:100vh; border-radius:0; }
+  .mhead .fsbtn { width:30px; height:30px; padding:0; border:0;
+    background:transparent; color:var(--muted); font-size:16px; line-height:1; }
+  .mhead .fsbtn:hover { background:var(--card-soft); border:0; transform:none; color:var(--primary); }
+
+  /* ---------- 图像预处理页：处理控制与进度 ---------- */
+  .console { padding:14px 18px; background:var(--card-soft); }
+  .console-main { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+  .console-main button { min-height:38px; }
+  .console-state { margin-top:12px; }
+  .console-state .statusline { margin-bottom:0; }
+  .console .err { margin-left:4px; }
+
+  /* ---------- 悬浮窗：日志 + 资源监测 ---------- */
+  .dock { position:fixed; right:18px; bottom:18px; width:600px;
+    max-width:calc(100vw - 36px); z-index:35; border:1px solid var(--line);
+    border-radius:8px; overflow:hidden; background:var(--card);
+    box-shadow:var(--shadow-lg); }
+  .dock-head { display:flex; align-items:center; gap:9px; padding:10px 13px;
+    background:var(--log-head); color:#cfeae4; cursor:pointer; font-size:12px;
+    font-weight:700; user-select:none; }
+  .dock-title { display:flex; align-items:center; gap:8px; }
+  .dock-title::before { content:""; width:7px; height:7px; border-radius:50%;
+    background:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.2); }
+  .dock-metrics { margin-left:auto; font-size:11.5px; font-weight:700; color:#8fd6c9;
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .dock-toggle { width:24px; height:24px; padding:0; border:0; border-radius:5px;
+    background:rgba(255,255,255,.12); color:#cfeae4; font-size:14px; line-height:1; }
+  .dock-toggle:hover { background:rgba(255,255,255,.24) !important; border:0; transform:none; }
+  .dock-body { padding:10px 12px 12px; }
+  .dock-bar { height:6px; background:var(--line-soft); border-radius:4px; overflow:hidden; }
+  .dock-bar > div { height:100%; width:0; border-radius:4px;
+    background:var(--primary2); transition:width .3s; }
+  .dock-line { display:flex; justify-content:space-between; gap:10px; font-size:11px;
+    color:var(--muted); margin:6px 0 8px; }
+  .dock-line span:last-child { font-weight:700; color:var(--primary); }
+  .dock pre#log { height:249px; border-radius:6px; border:1px solid var(--line); }
+  .dock-foot { display:flex; align-items:center; justify-content:space-between;
+    gap:8px; margin-top:8px; font-size:10.5px; color:var(--faint); }
+  .dock-foot .mini { height:28px; font-size:11.5px; padding:0 10px; }
+  .dock.min .dock-body { display:none; }
+  .dock.min { width:290px; }
+  .af-row.neg .af-s { background:var(--warn-soft); color:var(--warn); }
+  .af-row.neg .af-n { background:var(--warn-soft); color:var(--warn); }
+  @media (max-width:780px) {
+    .steps { gap:6px; }
+    .step-btn { min-width:100px; font-size:12px; padding:9px 8px; }
+    .dock { right:10px; bottom:10px; width:calc(100vw - 20px); }
+  }
+
+  /* ---------- v1.2 界面调整 ---------- */
+  /* 耗时：暖色渐变 + 白字加粗，明显区别于标题 */
+  .elapsed-badge { font-size:12.5px; font-weight:800; color:#fff !important;
+    background:linear-gradient(135deg,#f59e0b,#ea580c) !important;
+    border:1px solid transparent !important; border-radius:99px; padding:4px 14px;
+    font-variant-numeric:tabular-nums; white-space:nowrap; letter-spacing:.4px;
+    box-shadow:0 3px 12px rgba(234,88,12,.30); }
+  html[data-theme="dark"] .elapsed-badge {
+    background:linear-gradient(135deg,#d97706,#b91c1c) !important;
+    box-shadow:0 3px 12px rgba(0,0,0,.45); }
+  /* 步骤条：右侧彻底干净，不再有任何提示文字 / 下拉小图标 / 滚动条箭头 */
+  .steps { justify-content:flex-start; scrollbar-width:none; -ms-overflow-style:none; }
+  .steps::-webkit-scrollbar { display:none; }
+  .steps-hint { display:none !important; }
+  .card h2 { position:relative; }
+  .card h2 .h2-btn { position:absolute; right:0; top:-7px; height:30px;
+    font-size:12px; padding:0 12px; }
+  /* 复核：右上角当前图片名浮层 */
+  .rv-name-tag { position:absolute; top:18px; right:18px; z-index:5; max-width:min(46%,560px);
+    padding:7px 13px; border-radius:9px; font-size:12px; font-weight:600;
+    font-family:Consolas,"Courier New",monospace; color:#e6f4f1;
+    background:rgba(8,22,21,.80); border:1px solid rgba(255,255,255,.15);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    box-shadow:0 4px 16px rgba(0,0,0,.30); }
+  .mhead-actions { margin-left:auto; display:flex; align-items:center; gap:6px; }
+  .mhead-actions .x { margin-left:0; }
+  .mhead-actions button.mini { height:30px; font-size:12px; padding:0 11px; }
+  /* 标记删除：醒目琥珀色，与「彻底删除」的红色区分 */
+  .rv-mark-btn { color:#fff !important; border-color:transparent !important;
+    background:linear-gradient(135deg,#f59e0b,#d97706) !important; font-weight:800; }
+  .rv-mark-btn:hover:not(:disabled) {
+    background:linear-gradient(135deg,#fbbf24,#ea580c) !important;
+    color:#fff !important; border-color:transparent !important; }
+  .rv-pp-row .nm { cursor:pointer; }
+  .rv-pp-row .nm:hover { color:var(--primary); text-decoration:underline; }
+  /* 在线标注：类别分组（模型内置 / 自建可编辑） */
+  .cls-group { display:flex; flex-direction:column; gap:8px; }
+  .cls-group-title { font-size:11px; font-weight:700; color:var(--muted);
+    letter-spacing:.3px; display:flex; align-items:center; gap:6px; }
+  .cls-group-title::before { content:""; width:6px; height:6px; border-radius:50%;
+    background:var(--primary); flex:none; }
+  .cls-group-title.custom::before { background:var(--warn); }
+  .class-pick > span { display:inline-flex; align-items:center; gap:6px; }
+  .class-pick > span > span { font-size:inherit; font-weight:inherit; padding:0;
+    border:0; background:none; color:inherit; cursor:pointer; }
+  .class-pick span .cc-edit, .class-pick span .cc-del {
+    display:inline-grid; place-items:center; width:15px; height:15px; border-radius:4px;
+    font-size:10px; line-height:1; font-weight:800; background:rgba(255,255,255,.24);
+    color:inherit; cursor:pointer; }
+  .class-pick span .cc-del:hover { background:rgba(220,60,60,.65); color:#fff; }
+  .class-pick span .cc-edit:hover { background:rgba(255,255,255,.48); }
+  .class-pick .cc-input { height:24px; font-size:11px; padding:0 7px; width:100px;
+    border:1px solid var(--primary); border-radius:6px; background:var(--input);
+    color:var(--text); font-family:inherit; }
+  .class-pick .cls-empty, .class-pick .cls-empty:hover {
+    font-size:11px; color:var(--faint); font-weight:500; padding:3px 2px;
+    background:none; border:0; cursor:default; display:block; width:100%; }
+  /* 虚拟滚动图片列表：固定行高，几万张图片也不卡 */
+  #anno_filelist { padding:8px 0; scroll-snap-type:y proximity; }
+  #af_spacer { position:relative; width:100%; }
+  .af-row { height:35px; margin:0; padding:0 9px; overflow:hidden;
+    align-items:center; box-sizing:border-box; scroll-snap-align:start; }
+  .af-row .af-t { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #anno_toolbar { justify-content:flex-end; }
+  #anno_negbar { flex-wrap:wrap; }
+  #anno_negbar button { flex:1 1 auto; min-width:0; font-size:11px; padding:0 6px; }
+  .box-cls { max-width:100px; height:24px; font-size:10.5px; padding:0 4px;
+    border:1px solid var(--line); border-radius:6px; background:var(--input);
+    color:var(--text); font-family:inherit; }
+  .stat .v { font-size:24px; }
+  .stat .sub { font-size:10.5px; color:var(--faint); margin-top:3px; }
+  .stat .v small { font-size:12px; font-weight:700; margin-left:2px; }
+
+  /* ---------- v1.3 界面调整 ---------- */
+  /* 复核 / 标注弹窗默认铺满整个窗口 */
+  .mask.fs { padding:0; }
+  .modal.xwide.fs, .modal.xwide.rv-modal.fs {
+    width:100vw !important; height:100vh !important; max-height:100vh !important;
+    border-radius:0 !important; }
+  .modal.xwide.rv-modal.fs .rv-stage { min-height:0; }
+  /* 按钮内的快捷键角标 */
+  button kbd, .mini kbd { font:700 10.5px Consolas,monospace; padding:1px 5px;
+    border-radius:4px; background:rgba(127,127,127,.18);
+    border:1px solid var(--line); color:inherit; margin-left:3px; }
+  /* 复核：图片名称紧跟「复核进度（逐张浏览）」 */
+  .rv-plead .rv-plead-left { display:flex; align-items:baseline; min-width:0; flex:1; }
+  .rv-plead .rv-curname { margin-left:12px; font-size:11.5px; color:var(--text);
+    font-weight:700; font-family:Consolas,"Courier New",monospace;
+    max-width:56%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rv-jump { display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); }
+  .rv-jump input { width:76px; height:30px; padding:0 8px; border:1px solid var(--line);
+    border-radius:7px; background:var(--input); color:var(--text); font:inherit; font-size:12px; }
+  /* 待删除列表虚拟化：几万条也只渲染可视区 */
+  #rv_pending_list { position:relative; }
+  .rv-pp-spacer { position:relative; width:100%; }
+  .rv-pp-row { position:absolute; left:0; right:0; height:40px; box-sizing:border-box;
+    align-items:center; padding:7px 9px; border-bottom:1px solid var(--line-soft); }
+  /* 在线标注：顶部工具栏（v1.4 已去掉上一张左侧的全部描述） */
+  #anno_toolbar { justify-content:flex-start; gap:10px; }
+  /* v1.15.4：工具栏筛选行美化——让筛选按钮与下拉和「上一张/下一张/跳转」按钮同高、同字号，排布紧凑统一 */
+  #anno_toolbar .af-filter { gap:5px; align-items:center; }
+  #anno_toolbar .af-fb { height:32px; padding:0 11px; font-size:12px; border-radius:7px; }
+  #anno_toolbar .af-label-sel { height:32px; font-size:12px; padding:0 9px;
+    border-radius:7px; max-width:150px; }
+  /* v1.4：图片列表上的「浏览 / 标注进度」卡片 */
+  .af-progress { padding:10px 13px; border-bottom:1px solid var(--line); background:var(--card-soft); }
+  .af-lead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .af-lead span { font-size:11.5px; color:var(--muted); font-weight:600; }
+  .af-lead b { font-size:18px; font-weight:800; color:var(--primary); font-variant-numeric:tabular-nums; }
+  .af-bar { height:8px; background:var(--line-soft); border-radius:4px; overflow:hidden;
+    border:1px solid var(--line); margin-top:8px; }
+  .af-bar > div { height:100%; width:0; background:var(--primary2); transition:width .25s; }
+  .af-sub { margin-top:7px; font-size:10.5px; color:var(--muted); display:flex; flex-wrap:nowrap;
+    white-space:nowrap; gap:3px 6px; }
+  .af-sub b { color:var(--ok); }
+  /* 类别标签：与首页模型 chips 同款实色背景；选中时有明显变化 */
+  .class-pick > span { font-size:11.5px; font-weight:700; padding:5px 11px;
+    border-radius:99px; border:2px solid transparent; cursor:pointer;
+    user-select:none; transition:.15s; }
+  .class-pick > span:not(.on) { opacity:.86; }
+  .class-pick > span:hover { opacity:1; filter:brightness(1.08); transform:translateY(-1px); }
+  .class-pick > span.on { opacity:1; font-weight:800; transform:translateY(-1px);
+    box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--chip-col, var(--primary)),
+               0 4px 14px rgba(0,0,0,.20); }
+  .class-pick > span.on::before { content:'✓'; margin-right:4px; font-weight:900; }
+  /* 当前选中标签徽章（标注框列表上方） */
+  .anno-sel-label { display:inline-flex; align-items:center; gap:6px; margin-top:7px;
+    font-size:11px; font-weight:700; padding:4px 10px; border-radius:99px;
+    color:#fff; background:var(--primary); }
+  /* 标注框行：类别色 + 选中高亮 */
+  .boxrow { border-left:3px solid transparent; }
+  .boxrow.sel { border-left-color:var(--primary); }
+  .boxrow .box-cls { border-left-width:3px; border-left-style:solid; }
+  /* 统计卡片副说明 */
+  .stat .sub { font-size:10.5px; color:var(--faint); margin-top:3px; line-height:1.4; }
+
+  /* ===== v1.4.12 视觉增强：卡片层次 / 开关 / 分段控件 ===== */
+  .wrap { padding-top:26px; }
+  .card { border-radius:12px; padding:20px 22px; margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(18,43,42,.05), 0 6px 20px -14px rgba(18,43,42,.28);
+    transition:border-color .2s, box-shadow .22s, transform .22s; }
+  .card:hover { border-color:var(--primary-line);
+    box-shadow:0 2px 4px rgba(18,43,42,.06), 0 14px 34px -18px rgba(18,43,42,.34);
+    transform:translateY(-1px); }
+  .card h2 { font-size:14px; margin-bottom:18px; }
+  .card h2 .step { width:24px; height:24px; border-radius:7px; font-size:12px;
+    background:linear-gradient(135deg,var(--primary),var(--primary2)); }
+  .hero { border-radius:14px; padding:24px 26px;
+    box-shadow:0 2px 6px rgba(18,43,42,.06), 0 18px 44px -26px rgba(18,43,42,.42); }
+  .brand h1 { font-size:21px; }
+  .grid { gap:16px; }
+  .stat { border-radius:12px; padding:14px 16px; position:relative; overflow:hidden;
+    transition:transform .18s, box-shadow .18s; }
+  .stat::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:var(--primary-line); }
+  .stat.hl::before { background:var(--ok); }
+  .stat.skip::before { background:var(--warn); }
+  .stat:hover { transform:translateY(-2px);
+    box-shadow:0 8px 20px -12px rgba(18,43,42,.36); }
+  .stat .v { font-size:23px; }
+
+  /* 目标检测开关（switch） */
+  .switch { display:inline-flex; align-items:center; gap:10px; cursor:pointer;
+    user-select:none; font-size:12.8px; color:var(--text); }
+  .switch input { position:absolute; opacity:0; width:0; height:0; }
+  .switch-ui { position:relative; width:40px; height:22px; flex:none; border-radius:99px;
+    background:var(--line); transition:background .2s, box-shadow .2s; }
+  .switch-ui::after { content:""; position:absolute; top:2px; left:2px; width:18px; height:18px;
+    border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(18,43,42,.28);
+    transition:transform .2s; }
+  .switch input:checked + .switch-ui { background:var(--primary); }
+  .switch input:checked + .switch-ui::after { transform:translateX(18px); }
+  .switch input:focus-visible + .switch-ui { box-shadow:0 0 0 3px rgba(13,148,136,.24); }
+  .switch-txt { color:var(--muted); font-size:12.5px; }
+  .switch input:checked ~ .switch-txt { color:var(--primary); font-weight:600; }
+
+  /* 抽帧方式分段控件 */
+  .seg { display:inline-flex; flex:1; min-width:0; padding:3px; gap:3px;
+    background:var(--card-soft); border:1px solid var(--line); border-radius:10px; }
+  .seg-btn { flex:1; justify-content:center; padding:7px 10px; border:0; border-radius:7px;
+    background:transparent; color:var(--muted); font-size:12.5px; font-weight:600;
+    box-shadow:none; }
+  .seg-btn:hover:not(.on) { background:var(--primary-soft); color:var(--primary); }
+  .seg-btn.on { background:var(--card); color:var(--primary); font-weight:700;
+    box-shadow:0 1px 3px rgba(18,43,42,.14); }
+  html[data-theme="dark"] .seg-btn.on { background:var(--primary-soft); }
+  @media (max-width:720px) {
+    .card { padding:16px; }
+    .seg { width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="14" height="12" rx="2.5"/><path d="M16.5 10.5l5-2.8v8.6l-5-2.8z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2.2h8a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l4.8-4.6L13 16l3.2-3 3.8 4"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h3l1.5-3 2 6 1.5-3h2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.1"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 11.5V4a1 1 0 0 1 1-1h7.5L21 12.5 12.5 21z"/><circle cx="7.5" cy="7.5" r="1.4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8l12 7.2-12 7.2z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></symbol>
+  <symbol id="i-broom" viewBox="0 0 24 24"><path d="M14 3l7 7M11 6l7 7M8.5 11.5l4 4-5.5 5.5H3l5.5-5.5z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+</svg>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="brand">
+      <div class="brand-icon"><svg class="ic"><use href="#i-video"/></svg></div>
+      <div>
+        <h1>视频数据处理工具</h1>
+      </div>
+    </div>
+    <div class="hero-right">
+      <button class="mini" id="sync_btn" onclick="annoSync()" title="按磁盘重新扫描：labeled 缺图时一并移走对应原图与标签；孤立标签 / 标注图也移到 _discarded 备份，并刷新列表与统计"><svg class="ic"><use href="#i-refresh"/></svg>同步刷新</button>
+      <div class="badge" id="badge"><span>正在连接本地服务…</span></div>
+      <button class="icon-btn" id="theme_btn" title="切换浅色 / 深色主题" onclick="toggleTheme()">
+        <svg class="ic" id="theme_ic"><use href="#i-moon"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 横向步骤：1 图像预处理 / 2 复核清理 / 3 在线标注 -->
+  <div class="steps" id="steps">
+    <button class="step-btn active" data-step="1" onclick="gotoStep(1)"><span>1</span>图像预处理</button>
+    <button class="step-btn" data-step="2" onclick="gotoStep(2)"><span>2</span>复核清理</button>
+    <button class="step-btn" data-step="3" onclick="gotoStep(3)"><span>3</span>在线标注</button>
+  </div>
+
+  <div class="card" id="stats_wrap">
+    <h2><span class="step">✓</span>本次处理结果 <span class="elapsed-badge" id="elapsed_badge">耗时 00:00</span></h2>
+    <div class="stats" id="stats_box"></div>
+  </div>
+
+  <!-- 步骤 1：图像预处理（路径 / 抽帧 / 检测 合并同页） -->
+  <div class="panel active" id="panel1">
+    <!-- 处理控制与进度条：仅在「图像预处理」页显示 -->
+    <div class="card console">
+      <div class="console-main">
+        <button class="primary run-btn" id="btn_run" onclick="doExtract()"><svg class="ic"><use href="#i-play"/></svg><span id="btn_run_tx">开始处理</span></button>
+        <button class="run-btn" id="btn_restart" onclick="doRestart()" style="display:none" title="丢弃断点，从第一个视频第 0 帧重新处理（同名图片会被覆盖，其它文件不受影响）"><svg class="ic"><use href="#i-refresh"/></svg>从头开始</button>
+        <button class="run-btn" id="btn_pause" onclick="doPause()" style="display:none">暂停</button>
+        <button class="run-btn" id="btn_resume" onclick="doResume()" style="display:none">恢复</button>
+        <button class="run-btn" id="btn_stop" onclick="doStop()" style="display:none"><svg class="ic"><use href="#i-stop"/></svg>停止</button>
+        <span class="err" id="err1"></span>
+      </div>
+      <div class="console-state">
+        <div class="bar"><div id="progress_bar"></div></div>
+        <div class="statusline"><span id="progress_text">0%</span><span id="status_text">就绪</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step"><svg class="ic"><use href="#i-folder"/></svg></span>路径设置
+        <button class="mini h2-btn" onclick="resetAll()" title="清空路径并恢复默认参数"><svg class="ic"><use href="#i-broom"/></svg>全部重置</button></h2>
+      <div class="row path-row"><label>视频文件夹</label><input type="text" id="in_input" data-cfg placeholder="存放视频的文件夹">
+        <button class="mini" onclick="openPicker('in_input','video')" title="浏览文件夹：只显示文件夹和视频文件，其它格式不显示"><svg class="ic"><use href="#i-video"/></svg>浏览视频</button></div>
+      <div class="row path-row"><label>输出文件夹</label><input type="text" id="in_output" data-cfg placeholder="生成 images/ 与 labeled/" oninput="updatePaths()">
+        <button class="mini" onclick="openPicker('in_output','dir')"><svg class="ic"><use href="#i-folder"/></svg>浏览</button></div>
+      <div class="row path-row detect-row">
+        <label>目标检测</label>
+        <label class="switch"><input type="checkbox" id="use_model" onchange="toggleModelRow()"><span class="switch-ui"></span><span class="switch-txt" id="use_model_txt">关闭 = 仅抽帧，不做检测</span></label>
+      </div>
+      <div class="row path-row">
+        <label>推理标签</label>
+        <label class="chk"><input type="checkbox" id="export_infer_txt" data-cfg checked> 导出 YOLO txt + classes.txt 到 infer_label/（需启用目标检测）</label>
+      </div>
+      <div id="model_wrap" style="display:none">
+        <div class="row path-row"><label>模型文件</label><input type="text" id="in_model" data-cfg placeholder=".pt / .onnx" onchange="refreshModelInfo()">
+          <button class="mini" onclick="openPicker('in_model','file')"><svg class="ic"><use href="#i-folder"/></svg>浏览</button></div>
+        <div class="model-info" id="model_info" style="display:none"></div>
+      </div>
+      <!-- 类别名自动读取模型内置信息，不再需要手动上传；保留隐藏字段兼容既有接口 -->
+      <input type="hidden" id="in_classes" data-cfg value="">
+    </div>
+
+    <div class="grid">
+      <div class="card" style="margin-bottom:0">
+        <h2><span class="step"><svg class="ic"><use href="#i-image"/></svg></span>抽帧频率</h2>
+        <div class="row"><label>抽帧方式</label>
+          <div class="seg" id="frame_mode_seg">
+            <button type="button" class="seg-btn on" data-mode="fps" onclick="setFrameMode('fps')">每秒 N 张</button>
+            <button type="button" class="seg-btn" data-mode="seconds" onclick="setFrameMode('seconds')">每 N 秒一张</button>
+          </div>
+        </div>
+        <div class="row"><label id="frame_label">每秒抽取</label>
+          <input type="number" id="frame_value" data-cfg value="1" step="any" min="0.01" onchange="sanitizeFps()" oninput="updateHint()">
+          <span class="unit" id="frame_hint">每秒抽取 1 张</span></div>
+        <!-- 图片格式 / 输出分辨率固定为默认值，界面不再显示 -->
+        <input type="hidden" id="ext" value=".jpg" data-cfg>
+        <div class="row" style="display:none"><label></label><label class="chk"><input type="checkbox" id="recursive" data-cfg checked> 包含子文件夹中的视频（默认启用）</label></div>
+        <p class="note" id="frame_note">默认 <b>每秒 1 张 · jpg</b>。切到「每 N 秒一张」后可填小数，如 <b>0.5</b> 表示每半秒一张。</p>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <h2><span class="step"><svg class="ic"><use href="#i-chip"/></svg></span>检测参数</h2>
+        <details class="adv">
+          <summary>使用默认值即可 · 展开高级参数（conf / IoU / GPU / CPU 上限）</summary>
+          <div class="adv-body">
+            <div class="row"><label>置信度 conf</label><input type="number" id="conf" data-cfg value="0.25" step="0.05" min="0" max="1"></div>
+            <div class="row"><label>NMS IoU</label><input type="number" id="iou" data-cfg value="0.45" step="0.05" min="0" max="1"></div>
+            <div class="row"><label>CPU 上限 %</label><input type="number" id="cpu_limit" data-cfg value="60" step="5" min="0" max="100" title="整机 CPU 目标上限；0 或 100 表示不限制"></div>
+            <div class="row"><label></label><label class="chk"><input type="checkbox" id="gpu" data-cfg> 优先使用 GPU</label></div>
+          </div>
+        </details>
+        <p class="note">labels/ 仅用于在线标注结果，抽帧不会覆盖；推理结果另存 infer_label/，两者互不干扰。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 步骤 2 -->
+  <div class="panel" id="panel2">
+    <div class="card">
+      <h2><span class="step">2</span>人工复核 · 同步清理</h2>
+      <div class="ops" style="margin-bottom:12px">
+        <button class="primary run-btn" onclick="openReview()"><svg class="ic"><use href="#i-image"/></svg>打开人工复核</button>
+        <span class="err" id="err2"></span>
+      </div>
+      <p class="note">统计结果显示在上方「本次处理结果」；路径自动取自输出文件夹。删除操作在「人工复核」窗口内完成，删除不可恢复，执行前会重新扫描并确认。</p>
+    </div>
+  </div>
+
+  <!-- 步骤 3 -->
+  <div class="panel" id="panel3">
+    <div class="card">
+      <h2><span class="step">3</span>在线标注 · YOLO</h2>
+      <div class="ops">
+        <button class="primary run-btn" onclick="openAnno()"><svg class="ic"><use href="#i-tag"/></svg>打开在线标注</button>
+        <button class="run-btn" onclick="annoExport()" title="无论是否标注完成都可导出：自己选择保存位置与文件名，把 images/（原图）与 labels/（YOLO 标签）打包为 ZIP；导出不会删除任何原有文件"><svg class="ic"><use href="#i-file"/></svg>导出数据集</button>
+        <span class="note" style="margin:0;border:0;padding:0">标注即时保存到 labels/；类别分为模型内置与自建两类，画完框即可拖动 / 缩放 / 改类别；点「删除此图」直接删除（无确认），同步删除 images/、labeled/ 与 labels/ 中的同名文件；再次打开自动定位到上次的图片与选中的标签；随时可点「导出数据集」自行填写保存文件夹与文件名保存 ZIP；导出只生成压缩包，不会删除任何原有文件。外部直接删了本地文件后，点「同步刷新」可重新扫描：labeled 缺图会一并移走对应原图和标签，孤立标签 / 标注图移到 _discarded 备份。</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>VideoDataTool · 抽帧 · 复核 · 标注</footer>
+</div>
+
+<!-- 悬浮窗：运行日志 + CPU / 内存监测（折叠后仍持续检测） -->
+<div class="dock" id="dock">
+  <div class="dock-head" onclick="toggleDock()">
+    <span class="dock-title">运行日志</span>
+    <span class="dock-metrics" id="dock_metrics">CPU --% · 内存 --%</span>
+    <button class="dock-toggle" id="dock_toggle" title="折叠 / 展开">－</button>
+  </div>
+  <div class="dock-body" id="dock_body">
+    <div class="dock-bar"><div id="dock_progress_bar"></div></div>
+    <div class="dock-line"><span id="dock_status">就绪</span><span id="dock_pct">0%</span></div>
+    <pre id="log"></pre>
+    <div class="dock-foot">
+      <span id="dock_detail">进程 0 MB</span>
+      <button class="mini" onclick="clearLog()"><svg class="ic"><use href="#i-trash"/></svg>清空日志</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="picker_mask" onclick="if(event.target===this)closePicker()">
+  <div class="modal">
+    <div class="mhead"><svg class="ic"><use href="#i-folder"/></svg><span id="picker_title">选择文件夹</span>
+      <button class="x" onclick="closePicker()"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="mpath" id="picker_path"></div>
+    <div class="mlist" id="picker_list"></div>
+    <div class="mfoot">
+      <button class="mini" onclick="closePicker()">取消</button>
+      <button class="mini" onclick="goParent()"><svg class="ic"><use href="#i-up"/></svg>上级目录</button>
+      <button class="mini primary" onclick="selectCurrent()"><svg class="ic"><use href="#i-check"/></svg>选择当前文件夹</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="confirm_mask" onclick="if(event.target===this)resolveConfirm(false)">
+  <div class="modal confirm-modal">
+    <div class="mhead"><svg class="ic"><use href="#i-info"/></svg><span id="confirm_title">确认操作</span>
+      <button class="x" onclick="resolveConfirm(false)"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="mbody" id="confirm_body"></div>
+    <div class="mfoot">
+      <button class="mini" onclick="resolveConfirm(false)">取消</button>
+      <button class="mini primary" id="confirm_ok" onclick="resolveConfirm(true)">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 数据集导出：清爽卡片式保存对话框 -->
+<div class="mask" id="export_save_mask" onclick="if(event.target===this)closeExportSave()">
+  <div class="modal export-modal">
+    <div class="mhead exp-head">
+      <span class="exp-icon"><svg class="ic"><use href="#i-file"/></svg></span>
+      <span class="exp-heading">
+        <b>导出数据集</b>
+        <small>把 images/ 与 labels/ 打包为 ZIP，自选保存位置</small>
+      </span>
+      <button class="x" onclick="closeExportSave()"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="mbody exp-body">
+      <div class="exp-summary" id="ex_summary">共 0 张图片 · 0 张已标注</div>
+      <label class="exp-label" for="ex_save_dir">保存文件夹</label>
+      <div class="exp-input-row">
+        <input id="ex_save_dir" type="text" placeholder="例如 /home/me/datasets">
+        <button class="mini exp-browse" onclick="openPicker('ex_save_dir','dir')" title="浏览文件夹"><svg class="ic"><use href="#i-folder"/></svg>浏览</button>
+      </div>
+      <div class="exp-hint">留空则保存到当前输出文件夹</div>
+      <label class="exp-label" for="ex_save_name">文件名</label>
+      <div class="exp-input-row">
+        <input id="ex_save_name" type="text" placeholder="dataset.zip">
+      </div>
+      <div class="exp-hint">需以 .zip 结尾；同名文件会被覆盖，原有图片和标签不会删除</div>
+    </div>
+    <div class="mfoot exp-foot">
+      <button class="mini" onclick="closeExportSave()">取消</button>
+      <button class="mini primary" id="ex_save_ok" onclick="confirmExportSave()"><svg class="ic"><use href="#i-check"/></svg>开始导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 人工复核：单张大图 + 翻页 + 快捷删除 -->
+<div class="mask fs" id="review_mask" onclick="if(event.target===this)closeReview()">
+  <div class="modal xwide rv-modal fs">
+    <div class="mhead"><svg class="ic"><use href="#i-image"/></svg><span>人工复核 · 单张大图</span>
+      <span class="mhead-actions">
+        <button class="mini" onclick="reviewRefresh()" title="刷新图片列表与清理预览"><svg class="ic"><use href="#i-scan"/></svg>刷新</button>
+        <button class="fsbtn" id="rv_fs_btn" title="全屏 / 退出全屏" onclick="toggleReviewFullscreen()">⤡</button>
+        <button class="x" onclick="closeReview()"><svg class="ic"><use href="#i-x"/></svg></button>
+      </span></div>
+    <div class="toolbar">
+      <select id="rv_view" onchange="reviewSetView(this.value); this.blur()">
+        <option value="labeled">带标签图片 labeled/</option>
+        <option value="images">原图 images/</option>
+      </select>
+      <select id="rv_label" class="rv-label-sel" onchange="reviewSetLabel(this.value); this.blur()" title="按推理结果筛选：只显示检测到该类别的图片（来自 infer_label/）；灰色类别表示当前目录没有图片检测到它">
+        <option value="">全部标签</option>
+      </select>
+      <button class="mini" onclick="reviewStep(-1)">← 上一张 <kbd>A</kbd></button>
+      <span class="cnt big" id="rv_page">— / —</span>
+      <button class="mini" onclick="reviewStep(1)">下一张 <kbd>D</kbd> →</button>
+      <span class="rv-jump">跳至 <input type="number" id="rv_jump" min="1" value="1" onkeydown="if(event.key==='Enter')reviewJump()"><button class="mini" onclick="reviewJump()">跳转</button></span>
+      <span class="sep"></span>
+      <button class="mini rv-mark-btn" id="rv_mark_btn" onclick="reviewMark()"><svg class="ic"><use href="#i-trash"/></svg><span id="rv_mark_tx">标记删除</span></button>
+      <button class="mini rv-pending-btn" id="rv_pending" onclick="togglePendingPanel()">待删除 0</button>
+      <button class="mini danger-solid" onclick="reviewApply()">彻底删除</button>
+    </div>
+    <div class="rv-progress">
+      <div class="rv-plead"><div class="rv-plead-left"><span>复核进度（逐张浏览）</span><span class="rv-curname" id="rv_cur_name">—</span></div><b id="rv_prog_lead">0 / 0</b></div>
+      <div class="bar big"><div id="rv_prog_bar"></div></div>
+    </div>
+    <div class="rv-stage" id="rv_stage">
+      <img id="rv_img" alt="待复核图片">
+      <div class="rv-empty" id="rv_empty">（没有图片）</div>
+      <div class="rv-flag" id="rv_flag">待删除</div>
+      <!-- v1.3 图片名称已移到上方「复核进度（逐张浏览）」之后 -->
+      <div class="rv-pending-panel" id="rv_pending_panel">
+        <div class="rv-pp-head"><svg class="ic"><use href="#i-trash"/></svg>待删除列表
+          <span class="sep"></span>
+          <button class="mini" onclick="closePendingPanel()">收起</button></div>
+        <div class="rv-pp-list" id="rv_pending_list"></div>
+        <div class="rv-pp-foot">
+          <button class="mini" onclick="reviewRestoreAll()">全部恢复</button>
+          <button class="mini danger-solid" onclick="reviewApply()">彻底删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 在线标注 -->
+<div class="mask fs" id="anno_mask" onclick="if(event.target===this)closeAnno()">
+  <div class="modal xwide fs">
+    <div class="mhead"><svg class="ic"><use href="#i-tag"/></svg><span>在线标注 · YOLO</span>
+      <span class="mhead-actions">
+        <button class="fsbtn" id="anno_fs_btn" title="全屏 / 退出全屏" onclick="toggleAnnoFullscreen()">⤡</button>
+        <button class="x" onclick="closeAnno()"><svg class="ic"><use href="#i-x"/></svg></button>
+      </span></div>
+    <div class="toolbar" id="anno_toolbar">
+      <!-- v1.15.4：筛选行新增「负样本」按钮并美化对齐；跳转改为总图片绝对序号；v1.15.3 已删弹性间隔、「删除此图」紧跟筛选按钮 -->
+      <select id="anno_class" style="display:none"></select>
+      <button class="mini" onclick="annoPrev()">← 上一张 <kbd>A</kbd></button>
+      <button class="mini" onclick="annoNext()">下一张 <kbd>D</kbd> →</button>
+      <span class="rv-jump">跳至 <input type="number" id="af_jump" min="1" value="1" oninput="annoJumpWarmup()" onkeydown="if(event.key==='Enter')annoJump()"><button class="mini" onclick="annoJump()">跳转</button></span>
+      <button class="mini primary" id="anno_export_btn" onclick="annoExport()" title="无论是否标注完成都可导出：在对话框中自己填写保存文件夹和文件名，导出不会删除任何原有文件"><svg class="ic"><use href="#i-file"/></svg>导出数据集</button>
+      <span class="rv-tip" id="anno_export_tip" style="display:none"></span>
+      <span class="rv-tip" id="anno_draw_tip" style="display:none"></span>
+      <span class="rv-tip" id="anno_resume_tip" style="display:none"></span>
+      <!-- v1.15.2：原左侧「图片列表 + 全部/已标/待标/标签筛选」整行移到这里 -->
+      <span class="rv-tip" style="margin-left:2px">图片列表</span>
+      <span class="af-filter" id="af_filter_toolbar">
+        <button class="af-fb on" data-f="all" onclick="afSetFilter('all')" title="全部图片">全部</button>
+        <button class="af-fb" data-f="done" onclick="afSetFilter('done')" title="只看已标注">已标</button>
+        <button class="af-fb" data-f="pending" onclick="afSetFilter('pending')" title="只看待标注">待标</button>
+        <!-- v1.15.4：新增负样本筛选（空标签图片），可与标签筛选叠加 -->
+        <button class="af-fb" data-f="neg" onclick="afSetFilter('neg')" title="只看负样本（空标签）图片">负样本</button>
+        <select id="af_label" class="af-label-sel" onchange="afSetLabel(this.value); this.blur()" title="按推理结果筛选：只显示检测到该类别的图片（来自 infer_label/）；灰色类别表示当前目录没有图片检测到它">
+          <option value="">全部标签</option>
+        </select>
+      </span>
+      <button class="mini danger-solid" onclick="annoDeleteImage()" title="点击直接永久删除当前图像（无确认）：同步删除 images/、labeled/ 中的同名图片和 labels/ 中的 YOLO 标签"><svg class="ic"><use href="#i-trash"/></svg>删除此图 <kbd>Shift+Del</kbd></button>
+    </div>
+    <div class="anno-body">
+      <div class="anno-files">
+        <!-- v1.15.2：原 af-head（图片列表标题+筛选）整行已移到顶部工具栏，本栏只保留进度与列表 -->
+        <div class="af-progress">
+          <div class="af-lead"><span>浏览进度</span><b id="af_cur">0 / 0</b></div>
+        </div>
+        <div class="af-list" id="anno_filelist"></div>
+        <div class="af-foot" id="anno_negbar">
+          <button class="mini" onclick="annoNegative()" title="当前图片写入空 txt（负样本）">⭕ 空标签</button>
+        </div>
+      </div>
+      <div class="anno-stage" id="anno_stage">
+        <div class="anno-stage-progress">
+          <div class="asp-main">
+            <span id="anno_stage_progress_text">标注进度 0 / 0</span>
+            <div class="anno-stage-progress-bar"><div id="anno_top_bar"></div></div>
+          </div>
+          <div class="af-sub">
+            <span>已标注 <b id="af_done">0</b></span>
+            <span>负样本/空标签 <b id="af_neg">0</b></span>
+            <span>待标注 <b id="af_pending">0</b></span>
+          </div>
+        </div>
+        <canvas id="anno_canvas" width="800" height="600"></canvas>
+      </div>
+      <div class="anno-side">
+        <div>
+          <label>类别（点标签选中，即可在图片上画框）</label>
+          <div class="cls-group" id="anno_class_groups">
+            <div class="cls-group-title">模型类别 · 不可编辑</div>
+            <div class="class-pick" id="anno_base_pick"></div>
+            <div class="cls-group-title custom">自建类别 · 可编辑 / 删除</div>
+            <div class="class-pick" id="anno_custom_pick"></div>
+          </div>
+        </div>
+        <div>
+          <label>新增类别</label>
+          <div style="display:flex;gap:6px">
+            <!-- v1.15.5：新增类别输入框不再绑定 datalist——避免弹出已有 label 联想，新增类别本来就是新的 -->
+            <input type="text" id="anno_new_class" autocomplete="off" placeholder="例如 person / 缺陷">
+            <button class="mini" onclick="annoAddClass()">添加</button>
+          </div>
+        </div>
+        <div>
+          <label>标注框 <span id="anno_boxcnt" style="color:var(--primary)">0</span> 个 · 按 W 画框，可拖动 / 缩放 / 改类别</label>
+          <div class="anno-sel-label" id="anno_sel_label">当前选中标签 —</div>
+          <div class="box-list" id="anno_boxlist"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let logCount = 0, pickerTarget = '', pickerMode = 'dir', pickerCurrent = '';
+let everConnected = false, confirmResolve = null, lastStatsJson = '';
+let API_BASE = null, lastProbe = 0;
+let cfgLoaded = false, cfgTimer = null;
+let CUR_STEP = 1, ANNO_STATS = null, CLEAN_STATS = null, lastAnnoStatsAt = 0;
+let lastExtractStats = null;
+let lastResumable = false, lastBusy = false, lastPaused = false, lastCp = null;
+const PROBE_BASES = ['', ...Array.from({length:10}, (_,i) => 'http://127.0.0.1:' + (8765 + i))];
+
+/* ---------- 自动连接本地服务 ---------- */
+function api(path) { return (API_BASE || '') + path; }
+async function ping(base) {
+  try {
+    const c = new AbortController();
+    const tm = setTimeout(() => c.abort(), 400);
+    const r = await fetch(base + '/api/health', { signal: c.signal, cache: 'no-store' });
+    clearTimeout(tm);
+    if (!r.ok) return false;
+    const d = await r.json();
+    return !!(d && d.ok);
+  } catch (e) { return false; }
+}
+async function ensureServer(force) {
+  if (API_BASE !== null && !force) return true;
+  const now = Date.now();
+  if (!force && now - lastProbe < 3000) return API_BASE !== null;
+  lastProbe = now;
+  const res = await Promise.all(PROBE_BASES.map(async b => ({ base: b, ok: await ping(b) })));
+  const hit = res.find(x => x.ok);
+  if (hit) { API_BASE = hit.base; setOnline(true); return true; }
+  API_BASE = null; setOnline(false); return false;
+}
+
+/* ---------- 类别调色板（与 detector.py 的 CLASS_PALETTE_HEX 保持一致） ---------- */
+/* 类别 ID 相同 => 检测框、在线标注画框、界面徽章颜色一定相同 */
+const CLASS_PALETTE_HEX = [
+  '#e6194b','#3cb44b','#ffe119','#4363d8','#f58231',
+  '#911eb4','#46f0f0','#f032e6','#bcf60c','#fabebe',
+  '#008080','#e6beff','#9a6324','#fffac8','#800000',
+  '#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9'
+];
+function classColor(i, colors) {
+  const n = Math.max(0, Number(i) || 0);
+  if (colors && colors[n]) return colors[n];
+  return CLASS_PALETTE_HEX[n % CLASS_PALETTE_HEX.length];
+}
+function textOn(hex) {
+  const s = String(hex || '').replace('#','');
+  if (s.length < 6) return '#ffffff';
+  const r = parseInt(s.slice(0,2),16), g = parseInt(s.slice(2,4),16), b = parseInt(s.slice(4,6),16);
+  return (0.299*r + 0.587*g + 0.114*b) > 150 ? '#10151f' : '#ffffff';
+}
+
+/* ---------- 主题 ---------- */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('theme_ic').innerHTML = '<use href="#' + (t === 'dark' ? 'i-sun' : 'i-moon') + '"/>';
+  $('theme_btn').title = t === 'dark' ? '切换到浅色主题' : '切换到深色主题';
+}
+function toggleTheme() {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(t);
+  try { localStorage.setItem('vdt_theme', t); } catch (e) {}
+}
+function initTheme() {
+  let t = null;
+  try { t = localStorage.getItem('vdt_theme'); } catch (e) {}
+  if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(t);
+}
+
+/* ---------- 表单辅助 ---------- */
+function fpsText(n) {
+  if (!isFinite(n) || n <= 0) return '1';
+  return String(Math.round(n * 1000) / 1000);
+}
+/* ---------- 抽帧模式：fps=每秒 N 张 | seconds=每 N 秒一张 ---------- */
+let frameMode = 'fps';
+function setFrameMode(mode, silent) {
+  frameMode = (mode === 'seconds') ? 'seconds' : 'fps';
+  document.querySelectorAll('#frame_mode_seg .seg-btn').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === frameMode);
+  });
+  $('frame_label').textContent = (frameMode === 'seconds') ? '每隔' : '每秒抽取';
+  updateHint();
+  if (!silent) saveConfigSoon();
+}
+function sanitizeFps() {
+  const el = $('frame_value');
+  let n = parseFloat(el.value);
+  if (!isFinite(n) || n <= 0) n = 1;
+  if (n > 1000) n = 1000;
+  el.value = fpsText(n);
+  updateHint();
+}
+function updateHint() {
+  const n = parseFloat($('frame_value').value);
+  const v = fpsText(n);
+  if (frameMode === 'seconds') {
+    $('frame_hint').textContent = '每 ' + v + ' 秒抽取 1 张';
+    $('frame_note').innerHTML = '切到「每秒 N 张」可指定单位时间内抽几张；按秒抽时支持小数，如 <b>0.5</b> 表示每半秒一张。';
+  } else {
+    $('frame_hint').textContent = '每秒抽取 ' + v + ' 张';
+    $('frame_note').innerHTML = '默认 <b>每秒 1 张 · jpg</b>。支持小数，如 <b>0.5</b> 表示每 2 秒抽 1 张。';
+  }
+}
+/* ---------- 目标检测开关：关闭则清空模型、仅抽帧 ---------- */
+function toggleModelRow() {
+  const on = $('use_model').checked;
+  $('model_wrap').style.display = on ? '' : 'none';
+  $('use_model_txt').textContent = on ? '已启用目标检测' : '关闭 = 仅抽帧，不做检测';
+  if (on) { refreshModelInfo(); }
+  else { $('model_info').style.display = 'none'; }
+  saveConfigSoon();
+}
+function updatePaths() {
+  /* 派生路径说明已移除；保留空函数供其它调用点安全使用 */
+}
+/* ---------- 模型类别名：不填 classes 文件时自动读取 ONNX 元数据 ---------- */
+let modelInfoSeq = 0, lastModelPath = null;
+async function refreshModelInfo() {
+  const p = $('in_model').value.trim();
+  const box = $('model_info');
+  const seq = ++modelInfoSeq;
+  if (!p) { box.style.display = 'none'; return; }
+  let r;
+  try { r = await getJson('/api/model-info?' + qs({ path: p })); }
+  catch (e) { return; }
+  if (seq !== modelInfoSeq) return;              // 路径又变了，丢弃过期结果
+  if (!r || !r.ok) { box.style.display = 'none'; return; }
+  const names = r.names || [], colors = r.colors || [];
+  const head = document.createElement('b');
+  head.textContent = names.length
+    ? '模型内置类别 · ' + names.length + ' 类'
+    : (r.num_classes ? '模型约 ' + r.num_classes + ' 类（未内置名称）' : '模型类别');
+  box.textContent = '';
+  box.appendChild(head);
+  if (names.length) {
+    const wrap = document.createElement('div'); wrap.className = 'cls-chips';
+    names.forEach((n, i) => {
+      const s = document.createElement('span');
+      const col = classColor(i, colors);
+      s.style.background = col; s.style.color = textOn(col); s.style.borderColor = col;
+      s.textContent = i + ' ' + n;
+      s.title = '类别 ID ' + i + ' · 检测框 / 在线标注颜色 ' + col;
+      wrap.appendChild(s);
+    });
+    box.appendChild(wrap);
+    const tip = document.createElement('div'); tip.className = 'cls-tip';
+    tip.textContent = '类别名已自动从模型读取，检测框与在线标注按此配色。';
+    box.appendChild(tip);
+  } else {
+    box.appendChild(document.createTextNode(
+      '　模型未内置类别名；把 classes.txt 放在模型同目录即可自动识别'));
+  }
+  box.style.display = 'block';
+}
+
+/* ---------- 横向步骤 / 悬浮窗 ---------- */
+function gotoStep(n) {
+  n = +n;
+  if (n === 4) n = 2; else if (n === 5) n = 3;   // 兼容旧版保存的步骤号
+  if (n < 1 || n > 3) n = 1;
+  CUR_STEP = n;
+  document.querySelectorAll('.step-btn').forEach(b =>
+    b.classList.toggle('active', +b.dataset.step === n));
+  for (let i = 1; i <= 3; i++) {
+    const p = $('panel' + i); if (p) p.classList.toggle('active', i === n);
+  }
+  try { localStorage.setItem('vdt_step', String(n)); } catch (e) {}
+  /* 「本次处理结果」随步骤切换内容，切换时立即重绘 */
+  lastStatsJson = '';
+  renderStats(lastExtractStats);
+  if (n === 2 && !CLEAN_STATS) refreshCleanStats();
+  if (n === 3) fetchAnnoStats(true);
+}
+function toggleDock() {
+  const d = $('dock'); d.classList.toggle('min');
+  $('dock_toggle').textContent = d.classList.contains('min') ? '＋' : '－';
+  try { localStorage.setItem('vdt_dock', d.classList.contains('min') ? '1' : '0'); } catch (e) {}
+}
+function initDock() {
+  let min = false, st = 1;
+  try {
+    min = localStorage.getItem('vdt_dock') === '1';
+    st = parseInt(localStorage.getItem('vdt_step'), 10) || 1;
+  } catch (e) {}
+  if (min) { $('dock').classList.add('min'); $('dock_toggle').textContent = '＋'; }
+  gotoStep(st);
+}
+function renderMetrics(m) {
+  if (!m) return;
+  $('dock_metrics').textContent = 'CPU ' + (m.cpu || 0).toFixed(0) + '% · 内存 ' + (m.mem || 0).toFixed(0) + '%';
+  $('dock_detail').textContent = '进程 ' + (m.proc_mem || 0).toFixed(0) + ' MB · 进程CPU '
+    + (m.proc_cpu || 0).toFixed(0) + '% · 内存 ' + (m.mem_used || 0).toFixed(1)
+    + '/' + (m.mem_total || 0).toFixed(1) + ' GB';
+}
+
+/* ---------- 配置：关闭网页后自动恢复，改动自动保存 ---------- */
+function applyConfig(c) {
+  if (!c || cfgLoaded) return;
+  const set = (id, v) => { if ($(id) && v != null) $(id).value = v; };
+  set('in_input', c.input); set('in_output', c.output);
+  set('in_model', c.model); set('in_classes', c.classes);
+  $('use_model').checked = !!(c.model && String(c.model).trim());
+  $('model_wrap').style.display = $('use_model').checked ? '' : 'none';
+  $('use_model_txt').textContent = $('use_model').checked ? '已启用目标检测' : '关闭 = 仅抽帧，不做检测';
+  setFrameMode(c.frame_mode === 'seconds' ? 'seconds' : 'fps', true);
+  const n = parseFloat(c.frame_value);
+  $('frame_value').value = (isFinite(n) && n > 0) ? fpsText(Math.min(n, 1000)) : '1';  // 默认 1 张/秒，支持小数
+  $('ext').value = (c.ext === '.png') ? '.png' : '.jpg';           // 默认 jpg
+  set('conf', c.conf); set('iou', c.iou);
+  set('cpu_limit', c.cpu_limit != null ? c.cpu_limit : 60);
+  $('recursive').checked = (c.recursive !== false);   // 未设置时默认递归
+  $('gpu').checked = !!c.gpu;
+  $('export_infer_txt').checked = (c.export_infer_txt !== false);  // v1.4.13 默认开启
+  cfgLoaded = true;
+  sanitizeFps(); updatePaths();
+  if ($('use_model').checked && $('in_model').value.trim()) refreshModelInfo();
+  document.querySelectorAll('[data-cfg]').forEach(el => {
+    el.addEventListener('input', saveConfigSoon);
+    el.addEventListener('change', saveConfigSoon);
+  });
+}
+function saveConfigSoon() {
+  clearTimeout(cfgTimer);
+  cfgTimer = setTimeout(() => {
+    if (API_BASE === null) return;
+    post('/api/config', form1());
+  }, 350);
+}
+async function loadConfig() {
+  if (API_BASE === null) await ensureServer(true);
+  if (API_BASE === null) return;
+  try {
+    const r = await fetchJson('/api/config');
+    if (r.ok) applyConfig(r.config);
+  } catch (e) {}
+}
+async function resetAll() {
+  ['in_input', 'in_output', 'in_model', 'in_classes'].forEach(id => $(id).value = '');
+  $('use_model').checked = false;
+  $('model_wrap').style.display = 'none';
+  $('use_model_txt').textContent = '关闭 = 仅抽帧，不做检测';
+  setFrameMode('fps', true);
+  $('frame_value').value = '1';
+  $('ext').value = '.jpg';
+  $('conf').value = '0.25'; $('iou').value = '0.45';
+  $('cpu_limit').value = '60'; $('gpu').checked = false; $('recursive').checked = true;
+  updateHint(); updatePaths();
+  await post('/api/clear-paths', {});
+  await post('/api/config', form1());
+  toast('已全部重置');
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function setOnline(ok) {
+  const b = $('badge'), s = b.querySelector('span:last-child');
+  if (ok) { everConnected = true; b.className = 'badge'; s.textContent = '本地服务已连接'; }
+  else {
+    b.className = 'badge ' + (everConnected ? 'offline' : 'preview');
+    s.textContent = everConnected ? '连接中断' : '预览模式 · 未启动 run.bat';
+  }
+}
+function appendLogs(lines) {
+  const box = $('log');
+  lines.forEach(t => box.appendChild(document.createTextNode(t + '\n')));
+  box.scrollTop = box.scrollHeight;
+}
+function fmtElapsed(sec) {
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const p = n => String(n).padStart(2, '0');
+  return (h ? p(h) + ':' : '') + p(m) + ':' + p(s);
+}
+function tidyStatus(s) {
+  /* 进度百分比右侧只保留简短状态词，不再出现「视频 X/Y」等文字描述 */
+  if (!s) return '就绪';
+  if (s.busy) return s.paused ? '已暂停' : '处理中…';
+  const x = String(s.status || '就绪');
+  if (/出错|失败|异常/.test(x)) return '处理出错';
+  if (/停止/.test(x)) return '已停止';
+  if (/无需清理/.test(x)) return '无需清理';
+  if (/完成|结束/.test(x)) return '已完成';
+  return '就绪';
+}
+
+function renderStats(extract) {
+  /* 「本次处理结果」按当前步骤展示：1 抽帧统计 / 2 清理统计 / 3 标注统计
+     v1.3：复核清理与在线标注都不显示耗时；标注进度 = 已标注+负样本+空标签/图片总数 */
+  const w = $('stats_wrap');
+  if (!w) return;
+  const eBadge = $('elapsed_badge');
+  if (eBadge) eBadge.style.display = (CUR_STEP === 1) ? '' : 'none';
+  let items = [];
+  if (CUR_STEP === 2) {
+    const c = CLEAN_STATS || { total:0, kept:0, removed:0 };
+    items = [
+      ['原有图片', c.total, '张', 'i-image', ''],
+      ['保留图片', c.kept, '张', 'i-check', 'hl'],
+      ['删除图片', c.removed, '张', 'i-trash', 'skip']
+    ];
+  } else if (CUR_STEP === 3) {
+    const a = ANNO_STATS || { total:0, annotated:0, negative:0, with_boxes:0 };
+    const total = Number(a.total) || 0;
+    const done = Number(a.annotated) || 0;            /* 已标注（含空标签 / 负样本） */
+    const withBoxes = (a.with_boxes != null) ? Number(a.with_boxes)
+                      : Math.max(0, done - (Number(a.negative) || 0));
+    const neg = Number(a.negative) || 0;
+    items = [
+      ['图片总数', total, '张', 'i-image', ''],
+      ['已标注', withBoxes, '张', 'i-check', 'hl', '含检测框'],
+      ['负样本 / 空标签', neg, '张', 'i-tag', 'skip'],
+      ['待标注', Math.max(0, total - done), '张', 'i-scan', ''],
+      ['标注进度', done, ' / ' + total + ' 张', 'i-chart', 'hl',
+       '已标注 + 负样本 + 空标签 / 图片总数'],
+      ['完成率', total ? Math.round(done / total * 100) : 0, '%', 'i-bolt', '']
+    ];
+  } else {
+    if (!extract) { w.style.display = 'none'; lastStatsJson = ''; return; }
+    items = [
+      ['视频总数', extract.videos_total, '', 'i-video', ''],
+      ['已处理', extract.videos_processed, '', 'i-check', 'hl'],
+      ['静止跳过', extract.videos_static_skipped, '', 'i-scan', 'skip'],
+      ['保存图片', extract.frames_saved, '张', 'i-image', 'hl'],
+      ['检测框', extract.boxes_total, '个', 'i-tag', '']
+    ];
+  }
+  const key = CUR_STEP + '|' + JSON.stringify(items);
+  if (key === lastStatsJson) return;
+  lastStatsJson = key;
+  const box = $('stats_box'); box.textContent = '';
+  items.forEach(([k, v, unit, ic, cls, sub]) => {
+    const d = document.createElement('div'); d.className = 'stat' + (cls ? ' ' + cls : '');
+    const kk = document.createElement('div'); kk.className = 'k';
+    kk.innerHTML = '<svg class="ic"><use href="#' + ic + '"/></svg>';
+    kk.appendChild(document.createTextNode(k));
+    const vv = document.createElement('div'); vv.className = 'v';
+    vv.textContent = (v == null ? 0 : v);
+    if (unit) { const sm = document.createElement('small'); sm.textContent = unit; vv.appendChild(sm); }
+    d.appendChild(kk); d.appendChild(vv);
+    if (sub) { const sb = document.createElement('div'); sb.className = 'sub'; sb.textContent = sub; d.appendChild(sb); }
+    box.appendChild(d);
+  });
+  w.style.display = 'block';
+}
+/* 清理统计（原有 / 保留 / 删除）来自后端精简数据，避免传几万条路径 */
+function applyCleanStats(p) {
+  if (!p) return;
+  /* 兼容「精简统计」与「完整 plan（数组 / 路径字符串）」两种格式 */
+  const num = v => {
+    const x = Array.isArray(v) ? v.length : Number(v);
+    return isFinite(x) ? x : 0;
+  };
+  CLEAN_STATS = {
+    total:   num(p.total != null ? p.total
+                 : (p.images_count != null ? p.images_count : p.images)),
+    kept:    num(p.kept),
+    removed: num(p.removed != null ? p.removed : p.to_remove),
+    labeled: num(p.labeled != null ? p.labeled : p.labeled_count)
+  };
+  if (CUR_STEP === 2) { lastStatsJson = ''; renderStats(null); }
+}
+/* 切到「复核清理」页时补一次扫描，让「原有 / 保留 / 删除」立刻有数 */
+async function refreshCleanStats() {
+  const out = $('in_output') ? $('in_output').value.trim() : '';
+  if (!out || API_BASE === null) return;
+  try {
+    const r = await post('/api/clean-scan', { output: out });
+    if (r.ok && r.plan) applyCleanStats(r.plan);
+  } catch (e) {}
+}
+/* 标注统计：轻量接口 + 2 秒节流，几万张图片也不会拖慢轮询 */
+async function fetchAnnoStats(force) {
+  const out = $('in_output') ? $('in_output').value.trim() : '';
+  if (!out || API_BASE === null) return;
+  const now = Date.now();
+  if (!force && now - lastAnnoStatsAt < 2000) return;
+  lastAnnoStatsAt = now;
+  try {
+    const d = await getJson('/api/anno-stats?' + qs({ output: out }));
+    if (d && d.ok) {
+      ANNO_STATS = d;
+      if (CUR_STEP === 3) { lastStatsJson = ''; renderStats(null); }
+    }
+  } catch (e) {}
+}
+function refreshPanelStats() {
+  lastStatsJson = '';
+  renderStats(lastExtractStats);
+}
+
+/* ---------- 轮询与请求 ---------- */
+async function fetchJson(path) {        // 仅 GET + JSON，异常交由调用方处理
+  return await (await fetch(api(path))).json();
+}
+async function poll() {
+  const mp = $('in_model') ? $('in_model').value.trim() : '';
+  if (mp !== lastModelPath) { lastModelPath = mp; refreshModelInfo(); }
+  if (API_BASE === null) await ensureServer(false);
+  if (API_BASE === null) return;
+  try {
+    const s = await fetchJson('/api/state?since=' + logCount);
+    setOnline(true);
+    if (s.total < logCount) { $('log').textContent = ''; logCount = 0; }
+    if (s.logs && s.logs.length) { appendLogs(s.logs); logCount = s.total; }
+    if (!cfgLoaded && s.config) applyConfig(s.config);
+
+    const busy = !!s.busy, paused = !!s.paused, resumable = !!s.resumable;
+    lastBusy = busy; lastPaused = paused; lastResumable = resumable;
+    lastCp = s.checkpoint || null;
+    const pct = (s.progress * 100).toFixed(1);
+    $('progress_bar').style.width = pct + '%';
+    $('progress_text').textContent = (s.progress * 100).toFixed(0) + '%';
+    $('status_text').textContent = tidyStatus(s);
+    $('dock_progress_bar').style.width = pct + '%';
+    $('dock_pct').textContent = (s.progress * 100).toFixed(0) + '%';
+    $('dock_status').textContent = tidyStatus(s);
+    renderMetrics(s.metrics);
+
+    /* 按钮显隐：空闲=开始处理；运行中=暂停+停止；暂停中=恢复+停止 */
+    const running = busy && !paused, pausedNow = busy && paused;
+    const showBtn = (id, on) => { const el = $(id); if (el) el.style.display = on ? '' : 'none'; };
+    showBtn('btn_run', !busy);
+    showBtn('btn_restart', !busy && resumable);   /* 有断点且空闲才显示「从头开始」 */
+    showBtn('btn_pause', running);
+    showBtn('btn_resume', pausedNow);
+    showBtn('btn_stop', busy);
+    document.querySelectorAll('.run-btn').forEach(b => {
+      if (['btn_restart', 'btn_pause', 'btn_resume', 'btn_stop'].indexOf(b.id) >= 0) return;
+      b.disabled = busy;
+    });
+    $('btn_run').disabled = busy;
+    $('btn_restart').disabled = busy;
+    $('btn_run_tx').textContent = resumable && !busy ? '继续处理' : '开始处理';
+    $('btn_pause').disabled = !running;
+    $('btn_resume').disabled = !pausedNow;
+    $('btn_stop').disabled = !busy;
+    /* 「本次处理结果」后面显示耗时 */
+    const eBadge = $('elapsed_badge');
+    if (eBadge) eBadge.textContent = '耗时 ' + fmtElapsed(s.elapsed || 0);
+    if (s.clean_stats) applyCleanStats(s.clean_stats);
+    else if (s.plan) applyCleanStats(s.plan);
+    lastExtractStats = s.stats || null;
+    renderStats(lastExtractStats);
+    if (CUR_STEP === 3) fetchAnnoStats(false);
+  } catch (e) { API_BASE = null; setOnline(false); }
+}
+setInterval(poll, 500);
+
+async function post(path, data) {
+  if (API_BASE === null) await ensureServer(true);
+  if (API_BASE === null) { toast('未启动本地服务，请先运行 run.bat'); return { ok: false, error: '未连接本地服务' }; }
+  try {
+    const r = await fetch(api(path), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                       body: JSON.stringify(data || {}) });
+    return await r.json();
+  } catch (e) {
+    API_BASE = null; toast('连接中断，请确认 run.bat 仍在运行');
+    return { ok: false, error: '连接中断' };
+  }
+}
+
+/* ---------- 表单数据 ---------- */
+function form1() {
+  let n = parseFloat($('frame_value').value);
+  if (!isFinite(n) || n <= 0) n = 1;
+  if (n > 1000) n = 1000;
+  $('frame_value').value = fpsText(n);
+  return {
+    input: $('in_input').value.trim(), output: $('in_output').value.trim(),
+    model: $('use_model').checked ? $('in_model').value.trim() : '',
+    classes: $('in_classes').value.trim(),
+    frame_mode: frameMode,
+    frame_value: n, ext: $('ext').value, recursive: $('recursive').checked,
+    conf: $('conf').value, iou: $('iou').value, gpu: $('gpu').checked,
+    cpu_limit: $('cpu_limit').value,
+    export_infer_txt: $('export_infer_txt').checked
+  };
+}
+function form2() { return { output: $('in_output').value.trim() }; }
+
+/* ---------- 抽帧控制 ---------- */
+async function doExtract() {
+  $('err1').textContent = '';
+  if (lastResumable && !lastBusy) {
+    // 一键继续：用服务端持久化的任务参数 + 断点，不依赖页面表单状态
+    const r = await post('/api/resume', {});
+    if (!r.ok) $('err1').textContent = r.error || '恢复失败';
+    else { updatePaths(); toast('已从上次的进度继续'); }
+    return;
+  }
+  const data = form1();
+  const r = await post('/api/extract', data);
+  if (!r.ok) $('err1').textContent = r.error || '启动失败';
+  else {
+    updatePaths();
+    await post('/api/config', data);
+    toast('任务已启动');
+  }
+}
+async function doPause() {
+  const r = await post('/api/pause', {});
+  if (!r.ok) toast(r.error || '暂停失败'); else toast('已暂停，进度已保存');
+}
+async function doResume() {
+  const r = await post('/api/resume', {});
+  if (!r.ok) toast(r.error || '恢复失败');
+  else toast(r.restarted ? '已从断点恢复' : '已恢复处理');
+}
+async function doRestart() {
+  const ok = await showConfirm('从头开始处理',
+    '将丢弃上次未完成的处理断点，从第一个视频第 0 帧重新处理。\n'
+    + '已导出的同名图片会被覆盖，其它文件不受影响。确定继续吗？', false);
+  if (!ok) return;
+  const data = form1();
+  data.resume = false;
+  const r = await post('/api/extract', data);
+  if (!r.ok) $('err1').textContent = r.error || '启动失败';
+  else { lastResumable = false; updatePaths(); await post('/api/config', data); toast('已从头开始'); }
+}
+
+/* ---------- 步骤二：同步清理 ---------- */
+async function doScan() {
+  $('err2').textContent = '';
+  updatePaths();
+  const r = await post('/api/clean-scan', form2());
+  if (r.ok) { renderPlan(r.plan); toast('扫描完成'); }
+  else $('err2').textContent = r.error || '扫描失败';
+}
+function showConfirm(title, body, danger) {
+  return new Promise(res => {
+    confirmResolve = res;
+    $('confirm_title').textContent = title;
+    $('confirm_body').textContent = body;
+    $('confirm_ok').className = 'mini ' + (danger ? 'danger-solid' : 'primary');
+    $('confirm_ok').textContent = '确定';
+    $('confirm_mask').style.display = 'flex';
+  });
+}
+function resolveConfirm(v) {
+  $('confirm_mask').style.display = 'none';
+  if (confirmResolve) { confirmResolve(v); confirmResolve = null; }
+}
+async function doApply() {
+  $('err2').textContent = '';
+  updatePaths();
+  const cfg = form2();
+  const pre = await post('/api/clean-scan', cfg);
+  if (!pre.ok) { $('err2').textContent = pre.error || '扫描失败'; return; }
+  applyCleanStats(pre.plan);
+  const plan = pre.plan || {};
+  const n = Number(plan.removed || 0), k = Number(plan.kept || 0);
+  const total = Number(plan.total || 0);
+  if (!n) { toast('两个文件夹已一一对应，无需清理。'); return; }
+  const msg = '原有图片 ' + total + ' 张，即将永久删除 ' + n + ' 张（不可恢复），'
+    + '保留 ' + k + ' 张。\n\n'
+    + '输出文件夹：' + cfg.output + '\n\n'
+    + '此操作没有备份目录，删除后无法找回；执行前会重新扫描一次。';
+  if (!await showConfirm('⚠ 彻底删除确认', msg, true)) return;
+  const r = await post('/api/clean-apply', cfg);
+  if (!r.ok) $('err2').textContent = r.error || '启动失败';
+  else toast('清理任务已启动');
+}
+async function doStop() { await post('/api/stop', {}); toast('已请求停止（进度已保存，可继续）'); }
+async function clearLog() {
+  await post('/api/clear', {});
+  $('log').textContent = ''; logCount = 0;
+}
+function renderPlan(plan) {
+  /* 「带标签图片 / 无需移除」预览列表已移除：只把精简统计同步到结果卡片 */
+  window.__lastPlan = plan;
+  applyCleanStats(plan);
+}
+
+/* ---------- 目录 / 文件选择器 ---------- */
+function openPicker(target, mode) {
+  pickerTarget = target; pickerMode = mode;
+  $('picker_title').textContent = mode === 'video' ? '浏览视频文件夹（只显示视频）'
+    : (mode === 'file' ? '选择模型文件' : '选择文件夹');
+  $('picker_mask').style.display = 'flex';
+  let start = $(target).value.trim();
+  if (mode === 'file' && start) start = start.replace(/[\\/][^\\/]*$/, '') || start;
+  loadDirs(start);
+}
+function closePicker() { $('picker_mask').style.display = 'none'; }
+function addRow(label, path, kind) {
+  const d = document.createElement('div');
+  d.className = 'prow' + (kind ? ' ' + kind : '');
+  const isVideo = pickerMode === 'video' && kind === 'file';
+  const iconId = kind === 'up' ? 'i-up'
+    : kind === 'file' ? (isVideo ? 'i-video' : 'i-file') : 'i-folder';
+  const ic = document.createElement('span'); ic.className = 'prow-ic';
+  ic.innerHTML = '<svg class="ic"><use href="#' + iconId + '"/></svg>';
+  const tx = document.createElement('span'); tx.className = 'prow-tx'; tx.textContent = label;
+  d.appendChild(ic); d.appendChild(tx);
+  if (kind === 'file') {
+    const tag = document.createElement('span'); tag.className = 'prow-tag';
+    tag.textContent = isVideo ? '视频' : '文件';
+    d.appendChild(tag);
+  }
+  d.onclick = () => {
+    if (kind === 'file') {
+      if (isVideo) {
+        /* 视频模式下点视频 = 选它所在的文件夹（输入框要的是文件夹） */
+        const parent = path.replace(/[\\/][^\\/]*$/, '');
+        $(pickerTarget).value = parent || path;
+      } else {
+        $(pickerTarget).value = path;
+      }
+      closePicker(); saveConfigSoon();
+    } else loadDirs(path);
+  };
+  $('picker_list').appendChild(d);
+}
+async function loadDirs(path) {
+  let r;
+  const kind = pickerMode === 'video' ? '&kind=video' : '';
+  try { r = await fetchJson('/api/dirs?path=' + encodeURIComponent(path || '') + kind); }
+  catch (e) { r = { current: '', parent: '', dirs: [], files: [], error: '未连接本地服务，请先运行 run.bat 启动界面' }; }
+  pickerCurrent = r.current || '';
+  $('picker_path').textContent = r.current || '我的电脑 / 根目录';
+  $('picker_path').dataset.path = r.current || '';
+  $('picker_path').dataset.parent = r.parent || '';
+  const box = $('picker_list'); box.textContent = '';
+  if (r.parent) addRow('..  上级目录', r.parent, 'up');
+  (r.dirs || []).forEach(p => {
+    const name = p.split(/[\\/]/).filter(Boolean).pop() || p;
+    addRow(name, p, '');
+  });
+  (r.files || []).forEach(p => {
+    const name = p.split(/[\\/]/).filter(Boolean).pop() || p;
+    addRow(name, p, 'file');
+  });
+  if (r.error) addRow(r.error, '', 'up');
+  if (!box.children.length) {
+    const d = document.createElement('div'); d.className = 'prow up';
+    const tx = document.createElement('span'); tx.className = 'prow-tx';
+    tx.textContent = '（此目录下没有可选内容）'; d.appendChild(tx); box.appendChild(d);
+  }
+}
+function goParent() { loadDirs($('picker_path').dataset.parent || ''); }
+function selectCurrent() {
+  if (!pickerCurrent) { toast('请先进入一个具体文件夹'); return; }
+  $(pickerTarget).value = pickerCurrent; closePicker(); updatePaths(); saveConfigSoon();
+}
+
+/* ---------- 键盘快捷键 ---------- */
+function typing() {
+  const a = document.activeElement;
+  return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+}
+document.addEventListener('keydown', e => {
+  const cfOpen = $('confirm_mask').style.display === 'flex';
+  const anOpen = $('anno_mask').style.display === 'flex';
+  const rvOpen = $('review_mask').style.display === 'flex';
+  if (cfOpen) {
+    if (e.key === 'Escape') { e.preventDefault(); resolveConfirm(false); }
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (anOpen) { closeAnno(); return; }
+    if (rvOpen) { closeReview(); return; }
+    closePicker();
+    return;
+  }
+  if (anOpen) { annoKey(e); return; }
+  if (rvOpen) { reviewKey(e); return; }
+});
+initTheme();
+initDock();
+sanitizeFps();
+updatePaths();
+loadConfig();
+poll();
+
+function qs(params) {
+  return Object.keys(params || {}).map(k =>
+    encodeURIComponent(k) + '=' + encodeURIComponent(params[k] == null ? '' : params[k])).join('&');
+}
+function abs(u) { return (API_BASE || '') + u; }
+async function getJson(path) {
+  if (API_BASE === null) await ensureServer(true);
+  if (API_BASE === null) { toast('未启动本地服务'); return { ok: false, error: '未连接本地服务' }; }
+  try {
+    const r = await fetch(api(path));
+    return await r.json();
+  } catch (e) {
+    toast('连接中断，请确认本地服务仍在运行');
+    return { ok: false, error: '连接中断' };
+  }
+}
+
+/* ==================== 人工复核：单张大图 + 翻页 / 快捷删除 ==================== */
+const RV = { output:'', view:'labeled', names:[], allNames:[], annotated:new Set(),
+             idx:0, pending:new Set(), closing:false, label:'' };
+
+/* v1.4.14 按标签检索；v1.4.15 默认按推理结果（infer_label/）聚合，两个面板共用 */
+const LABEL_USE = { usage:{}, names_by_cls:{}, classes:[], loaded:false, output:'', source:'infer' };
+async function loadLabelUsage(output, force, source) {
+  if (!output) return LABEL_USE;
+  source = source || 'infer';   /* v1.4.15：默认按推理结果筛选 */
+  if (!force && LABEL_USE.loaded && LABEL_USE.output === output && LABEL_USE.source === source) return LABEL_USE;
+  try {
+    const d = await getJson('/api/label-usage?' + qs({ output: output, source: source }));
+    if (d && d.ok) {
+      LABEL_USE.usage = d.usage || {};
+      LABEL_USE.names_by_cls = d.names_by_cls || {};
+      LABEL_USE.classes = d.classes || [];
+      LABEL_USE.output = output; LABEL_USE.source = source; LABEL_USE.loaded = true;
+    }
+  } catch (e) {}
+  return LABEL_USE;
+}
+/* 用聚合结果填充标签下拉：有图片的类别可选，没有的置灰不可选 */
+function fillLabelSelect(sel, cur) {
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">全部标签</option>';
+  const order = Object.keys(LABEL_USE.usage).sort((a,b) =>
+    (LABEL_USE.usage[b] - LABEL_USE.usage[a]) || a.localeCompare(b));
+  for (const cls of order) {
+    const n = LABEL_USE.usage[cls] || 0;
+    if (n <= 0) continue;                       // 没有图片含该标签 → 不加入（等效置灰）
+    const o = document.createElement('option');
+    o.value = cls; o.textContent = cls + ' (' + n + ')';
+    sel.appendChild(o);
+  }
+  const want = (cur !== undefined && cur !== null) ? cur : prev;
+  sel.value = (want && LABEL_USE.usage[want] > 0) ? want : '';
+}
+/* 按标签把原始文件名列表过滤成可见列表（stem 比对，兼容 .jpg/.png） */
+function filterNamesByLabel(names, label) {
+  if (!label) return names.slice();
+  const set = new Set(LABEL_USE.names_by_cls[label] || []);
+  if (!set.size) return [];
+  return names.filter(n => set.has(stemOf(n)) || set.has(n));
+}
+
+
+/* ---------- v1.3 通用辅助 ---------- */
+function ensureModalFullscreen(maskId, btnId) {
+  const mk = $(maskId), md = mk ? mk.querySelector('.modal') : null;
+  if (mk) mk.classList.add('fs');
+  if (md) md.classList.add('fs');
+  const b = $(btnId); if (b) b.textContent = '⤡';
+}
+/* 待删除列表虚拟滚动：固定行高，只渲染可视区 */
+const RVP = { rowH:40, raf:0, built:false };
+function reviewJump() {
+  const el = $('rv_jump');
+  const v = parseInt(el && el.value, 10);
+  if (!isFinite(v) || v < 1 || v > RV.names.length) {
+    toast('请输入 1 ~ ' + RV.names.length + ' 之间的序号'); return;
+  }
+  RV.idx = v - 1; renderReview();
+  if (el) el.blur();
+}
+/* 在线标注：顶部 / 左侧的进度与图片信息（几万张也只做 O(1) 更新） */
+function renderAnnoProgress() {
+  /* v1.15.4：AN.idx 兜底——历史路径若传入 undefined/NaN，纠正为 0，杜绝「NaN / N」 */
+  if (!Number.isInteger(AN.idx) || AN.idx < 0) AN.idx = 0;
+  const total = AN.names.length, cur = total ? AN.idx + 1 : 0;
+  const done = AN.annotated.size, neg = AN.negative.size;
+  const name = AN.names[AN.idx] || '—';
+  const nm = $('anno_cur_name'); if (nm) { nm.textContent = name; nm.title = name; }
+  const pos = $('anno_cur_pos'); if (pos) pos.textContent = cur + ' / ' + total;
+  /* 画布上方进度条显示「标注进度」= 已标注 / 总数，不再是浏览位置 */
+  const tb = $('anno_top_bar'); if (tb) tb.style.width = (total ? done / total * 100 : 0) + '%';
+  const stp = $('anno_stage_progress_text');
+  if (stp) stp.textContent = '标注进度 ' + done + ' / ' + total
+    + '（' + (total ? Math.round(done / total * 1000) / 10 : 0) + '%）';
+  const afc = $('anno_filecnt'); if (afc) afc.textContent = total + ' 张';
+  const ac = $('af_cur'); if (ac) ac.textContent = cur + ' / ' + total;
+  /* v1.15.4：跳转框按「总图片绝对序号」同步——max=总数，value=当前绝对序号（与筛选无关） */
+  const jump = $('af_jump');
+  if (jump) {
+    jump.max = Math.max(1, total);
+    jump.value = cur || 1;
+  }
+  const d = $('af_done'); if (d) d.textContent = done;
+  const n = $('af_neg'); if (n) n.textContent = neg;
+  const p = $('af_pending'); if (p) p.textContent = Math.max(0, total - done);
+  /* v1.4.8：导出按钮始终可用（只要 images/ 有图片），未标注也照常打包 */
+  const eb = $('anno_export_btn'), et = $('anno_export_tip');
+  if (eb) {
+    const pend = Math.max(0, total - done);
+    eb.disabled = !total;
+    if (et) et.textContent = !total ? '无图片可导出'
+      : (pend > 0 ? '未标注 ' + pend + ' 张，仍可导出' : '已标注 100%，可导出');
+  }
+}
+const stemOf = n => String(n || '').replace(/\.[^./\\]+$/, '');
+const fileUrl = (kind, name, output) =>
+  abs('/api/file?' + qs({ output: output, kind: kind, name: name }));
+
+async function openReview() {
+  const out = $('in_output').value.trim();
+  if (!out) { toast('请先填写「输出文件夹」并完成抽帧'); return; }
+  RV.output = out; RV.idx = 0; RV.pending.clear(); RV.label = '';
+  closePendingPanel();
+  $('rv_view').value = RV.view;
+  $('rv_label').innerHTML = '<option value="">全部标签</option>';
+  $('rv_label').value = '';
+  $('review_mask').style.display = 'flex';
+  ensureModalFullscreen('review_mask', 'rv_fs_btn');
+  $('rv_img').style.display = 'none';
+  $('rv_img').removeAttribute('src');
+  $('rv_empty').style.display = 'block';
+  $('rv_empty').textContent = '正在读取图片列表…';
+  $('rv_flag').style.display = 'none';
+  const tag = $('rv_cur_name'); if (tag) tag.textContent = '—';
+  await loadReview();
+}
+async function closeReview() {
+  if (RV.closing) return;
+  if (RV.pending.size) {
+    RV.closing = true;
+    const n = RV.pending.size;
+    const ok = await showConfirm('还有 ' + n + ' 张待删除',
+      '已标记 ' + n + ' 张图片待删除。\n\n'
+      + '「确定」= 立即永久删除这 ' + n + ' 张并关闭；\n'
+      + '「取消」= 放弃标记并关闭（图片都保留）。', true);
+    RV.closing = false;
+    if (ok) {
+      const done = await reviewApply(true);
+      if (!done) return;
+    } else {
+      RV.pending.clear();
+    }
+    closePendingPanel();
+  }
+  const rmk = $('review_mask');
+  rmk.style.display = 'none';
+  rmk.classList.remove('fs');
+  const rmd = rmk.querySelector('.modal'); if (rmd) rmd.classList.remove('fs');
+  $('rv_fs_btn').textContent = '⛶';
+  $('rv_img').removeAttribute('src');
+  /* v1.3 关闭时强制重算，本地处理结果立即显示删除后的各值 */
+  await refreshCleanStats();
+  refreshPanelStats();
+}
+async function loadReview() {
+  const d = await getJson('/api/review-index?' + qs({ output: RV.output, view: RV.view }));
+  if (!d.ok) {
+    $('rv_empty').textContent = d.error || '读取图片列表失败';
+    toast(d.error || '读取图片列表失败');
+    return;
+  }
+  RV.view = d.view;
+  RV.allNames = Array.isArray(d.names) ? d.names : [];
+  RV.annotated = new Set(d.annotated || []);
+  await loadLabelUsage(RV.output, true);   /* v1.4.15：每次打开都按最新推理结果刷新 */
+  fillLabelSelect($('rv_label'), RV.label);
+  RV.names = filterNamesByLabel(RV.allNames, RV.label);
+  if (RV.idx >= RV.names.length) RV.idx = Math.max(0, RV.names.length - 1);
+  renderReview();
+}
+/* v1.4.14 复核面板切换标签：只保留含该标签的图片，跳回第一张 */
+function reviewSetLabel(label) {
+  RV.label = label || '';
+  RV.names = filterNamesByLabel(RV.allNames, RV.label);
+  RV.idx = 0; RV.pending.clear(); closePendingPanel();
+  renderReview();
+  if (RV.label) toast('已筛选：只显示检测到「' + RV.label + '」的 ' + RV.names.length + ' 张图片');
+}
+/* 「刷新」在右上角：刷新图片列表 + 清理统计 */
+async function reviewRefresh() {
+  const out = RV.output || $('in_output').value.trim();
+  if (out) {
+    try {
+      const r = await post('/api/clean-scan', { output: out });
+      if (r.ok && r.plan) applyCleanStats(r.plan);
+    } catch (e) {}
+  }
+  await loadReview();          /* 保留已标记的待删除项，不丢失筛选结果 */
+  toast('已刷新');
+}
+function togglePendingPanel() {
+  const p = $('rv_pending_panel');
+  p.classList.toggle('show');
+  renderPendingPanel();
+}
+function closePendingPanel() {
+  const p = $('rv_pending_panel');
+  if (p) p.classList.remove('show');
+}
+
+function renderPendingPanel() {
+  const box = $('rv_pending_list');
+  if (!box) return;
+  if (!RVP.built) {
+    box.addEventListener('scroll', () => {
+      if (RVP.raf) return;
+      RVP.raf = requestAnimationFrame(() => { RVP.raf = 0; renderPendingPanel(); });
+    }, { passive:true });
+    RVP.built = true;
+  }
+  const names = [...RV.pending];
+  if (!names.length) {
+    box.textContent = '';
+    const d = document.createElement('div'); d.className = 'empty';
+    d.textContent = '（还没有标记待删除的图片）'; box.appendChild(d); return;
+  }
+  let sp = box.querySelector('.rv-pp-spacer');
+  if (!sp) {
+    box.textContent = '';
+    sp = document.createElement('div'); sp.className = 'rv-pp-spacer';
+    box.appendChild(sp);
+  }
+  sp.style.height = Math.max(1, names.length * RVP.rowH) + 'px';
+  const st = box.scrollTop || 0, ch = box.clientHeight || 240;
+  const s = Math.max(0, Math.floor(st / RVP.rowH) - 4);
+  const e = Math.min(names.length, Math.ceil((st + ch) / RVP.rowH) + 4);
+  const frag = document.createDocumentFragment();
+  for (let i = s; i < e; i++) {
+    const nm = names[i];
+    const row = document.createElement('div'); row.className = 'rv-pp-row';
+    row.style.top = (i * RVP.rowH) + 'px';
+    const t = document.createElement('span'); t.className = 'nm'; t.textContent = nm;
+    t.title = '点击在中间查看这张图片';
+    t.onclick = () => reviewPreviewPending(nm);
+    const b = document.createElement('button'); b.className = 'mini';
+    b.textContent = '恢复'; b.title = '取消删除标记，保留这张图片';
+    b.onclick = () => reviewRestore(nm);
+    row.appendChild(t); row.appendChild(b); frag.appendChild(row);
+  }
+  sp.textContent = ''; sp.appendChild(frag);
+}
+/* 点击待删除列表中的某一项，中间大图立即切到这张图片 */
+function reviewPreviewPending(nm) {
+  const i = RV.names.indexOf(nm);
+  if (i < 0) { toast('这张图片已不在当前列表，请点「刷新」'); return; }
+  RV.idx = i;
+  renderReview();
+}
+function reviewRestore(nm) {
+  RV.pending.delete(nm);
+  renderPendingPanel(); renderReview();
+  toast('已恢复（不删除）');
+}
+function reviewRestoreAll() {
+  const n = RV.pending.size;
+  if (!n) { toast('没有待删除的图片'); return; }
+  RV.pending.clear();
+  renderPendingPanel(); renderReview();
+  toast('已恢复 ' + n + ' 张（均不删除）');
+}
+
+function renderReview() {
+  const n = RV.names.length;
+  $('rv_pending').textContent = '待删除 ' + RV.pending.size;
+  $('rv_page').textContent = n ? (RV.idx + 1) + ' / ' + n : '0 / 0';
+  $('rv_prog_lead').textContent = (n ? RV.idx + 1 : 0) + ' / ' + n;
+  $('rv_prog_bar').style.width = (n ? (RV.idx + 1) / n * 100 : 0) + '%';
+  const jump = $('rv_jump');
+  if (jump) { jump.max = Math.max(1, n); jump.value = n ? RV.idx + 1 : 1; }
+  const img = $('rv_img'), empty = $('rv_empty'), nameTag = $('rv_cur_name');
+  const name = RV.names[RV.idx];
+  if (nameTag) { nameTag.textContent = name || '—'; nameTag.title = name || ''; }
+  if (!name) {
+    img.style.display = 'none'; img.removeAttribute('src');
+    empty.style.display = 'block';
+    empty.textContent = (RV.view === 'labeled' ? 'labeled/' : 'images/')
+      + ' 里没有图片，请先完成抽帧';
+    $('rv_flag').style.display = 'none';
+    $('rv_stage').classList.remove('marked');
+    renderPendingPanel();
+    return;
+  }
+  img.style.display = 'block';
+  img.decoding = 'async';
+  img.src = fileUrl(RV.view, name, RV.output);
+  img.alt = name;
+  empty.style.display = 'none';
+  const marked = RV.pending.has(name);
+  $('rv_flag').style.display = marked ? 'block' : 'none';
+  $('rv_stage').classList.toggle('marked', marked);
+  const mt = $('rv_mark_tx'), mb = $('rv_mark_btn');
+  if (mt) mt.textContent = marked ? '恢复此图' : '标记删除';
+  if (mb) mb.className = 'mini ' + (marked ? '' : 'rv-mark-btn');
+  renderPendingPanel();
+  /* 前后各预取一张：几万张图片也只多 2 个请求，翻页无需等待 */
+  [RV.idx - 1, RV.idx + 1].forEach(k => {
+    if (k >= 0 && k < n) { const p = new Image(); p.decoding = 'async'; p.src = fileUrl(RV.view, RV.names[k], RV.output); }
+  });
+}
+function reviewStep(delta) {
+  if (!RV.names.length) return;
+  const i = RV.idx + delta;
+  if (i < 0) { toast('已经是第一张'); return; }
+  if (i >= RV.names.length) { toast('已经是最后一张'); return; }
+  RV.idx = i; renderReview();
+}
+function reviewSetView(v) {
+  RV.view = v === 'images' ? 'images' : 'labeled';
+  RV.idx = 0; RV.pending.clear(); closePendingPanel(); loadReview();
+}
+function reviewMark() {
+  const name = RV.names[RV.idx];
+  if (!name) return;
+  if (RV.pending.has(name)) {
+    RV.pending.delete(name); toast('已取消标记');
+  } else {
+    RV.pending.add(name);
+    toast('已标记待删除 · 点「待删除」可查看与恢复');
+    if (RV.idx < RV.names.length - 1) RV.idx++;      /* 自动跳到下一张 */
+  }
+  renderReview();
+}
+async function reviewApply(silent) {
+  const names = [...RV.pending];
+  if (!names.length) { toast('还没有标记要删除的图片（按 Del 标记）'); return false; }
+  if (!silent) {
+    const msg = '即将永久删除 ' + names.length + ' 张图片（不可恢复）\n\n'
+      + '同步删除：labeled/、images/ 中的同名图片，以及 labels/ 里对应的 YOLO 标签。\n'
+      + '输出文件夹：' + RV.output + '\n\n'
+      + '删除后两个文件夹仍一一对应，且没有备份，请确认筛选无误。';
+    if (!await showConfirm('⚠ 删除已标记图片', msg, true)) return false;
+  }
+  const r = await post('/api/review-delete', { output: RV.output, names: names });
+  if (!r.ok) { toast(r.error || '删除失败'); return false; }
+  const done = new Set(names);
+  const keep = RV.names[RV.idx];
+  RV.names = RV.names.filter(x => !done.has(x));
+  RV.pending.clear();
+  closePendingPanel();
+  const pos = RV.names.indexOf(keep);
+  RV.idx = pos >= 0 ? pos : Math.min(RV.idx, Math.max(0, RV.names.length - 1));
+  renderReview();
+  updatePaths();
+  if (r.stats) applyCleanStats(r.stats);   /* 后端已即时重算的复核清理统计 */
+  refreshPanelStats();
+  refreshCleanStats();
+  toast('已永久删除 ' + (r.removed ? r.removed.images : names.length) + ' 张');
+  return true;
+}
+function reviewKey(e) {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); reviewStep(-1); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); reviewStep(1); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); reviewMark(); return; }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (!e.repeat && !typing()) reviewApply();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a') { e.preventDefault(); reviewStep(-1); }
+  else if (k === 'd') { e.preventDefault(); reviewStep(1); }
+}
+
+/* ==================== 在线标注（YOLO / labelImg 快捷键） ==================== */
+/* 设计要点：图片列表虚拟滚动（几万张只渲染可视区）、保存全部异步不阻塞、
+   类别分「模型内置（只读）」与「自建（可编辑/删除）」两组、框可拖动/缩放/改类别。 */
+const AN = {
+  output:'', names:[], annotated:new Set(), negative:new Set(), idx:0,
+  boxes:[], selBox:-1, classes:[], baseClasses:[], customClasses:[], colors:null,
+  activeClass:'',   /* v1.4：右侧「当前选中标签」的唯一真值来源 */
+  label:'',         /* v1.4.15：按推理类别筛选图片列表（infer_label/） */
+  scale:1, px:1, dispW:0, dispH:0, natW:0, natH:0, img:null,
+  loading:false,    /* v1.15.7：切图加载中——保留旧图 + 遮罩，消除跳转闪白 */
+  drawing:false, createMode:false, drag:null,
+  startX:0, startY:0, curX:0, curY:0,
+  dirty:false, undo:[], norm:[], token:0, rev:0,
+  saveTimer:null, saving:null
+};
+const AF = { rowH:35, raf:0, built:false, filter:'all' };
+/* 图片列表筛选：几万张图片只渲染可视区，默认「全部」；
+   选中「已标注 / 待标注」时，虚拟列表只在这些图片里滚动，避免停在未标注区段看不到状态。 */
+function afIndices() {
+  /* v1.4.14：先按标签算出允许的图片集合（选中标签时），再叠加 done/pending */
+  let labelSet = null;
+  if (AN.label) {
+    const arr = LABEL_USE.names_by_cls[AN.label] || [];
+    labelSet = new Set(arr.map(s => stemOf(s)));
+  }
+  if (AF.filter === 'done' || AF.filter === 'pending' || AF.filter === 'neg' || labelSet) {
+    const a = [];
+    for (let i = 0; i < AN.names.length; i++) {
+      const s = stemOf(AN.names[i]);
+      if (labelSet && !labelSet.has(s)) continue;
+      if (AF.filter === 'done' && !AN.annotated.has(s)) continue;
+      if (AF.filter === 'pending' && (AN.annotated.has(s) || AN.negative.has(s))) continue;
+      /* v1.15.4：负样本筛选——只看被标记为空标签（AN.negative）的图片 */
+      if (AF.filter === 'neg' && !AN.negative.has(s)) continue;
+      a.push(i);
+    }
+    return a;
+  }
+  return null;   /* null 表示全部，直接用 i 作为索引，最省内存 */
+}
+/* v1.4.14 标注面板切换标签 */
+function afSetLabel(label) {
+  AN.label = label || '';
+  const box = $('anno_filelist'); if (box) box.scrollTop = 0;
+  renderFileList();
+  /* 若当前图片被筛掉，跳到筛选结果第一张 */
+  const ids = afIndices();
+  if (ids && ids.length && !ids.includes(AN.idx)) {
+    /* v1.15.4：必须把目标序号传给 annoLoad；无参调用会让 Math.min(total-1, undefined)=NaN，
+       导致 AN.idx=NaN、浏览进度显示 NaN。此处一并重置筛选，确保跳转目标在筛选结果中可见。 */
+    if (typeof annoLoad === 'function') annoLoad(ids[0]);
+    else AN.idx = ids[0];
+  }
+  if (AN.label) toast('已筛选：只显示检测到「' + AN.label + '」的 ' + (ids ? ids.length : AN.names.length) + ' 张图片');
+}
+function afSetFilter(f) {
+  /* v1.15.4：新增 neg（负样本）筛选态 */
+  AF.filter = (f === 'done' || f === 'pending' || f === 'neg') ? f : 'all';
+  document.querySelectorAll('.af-fb').forEach(b => {
+    b.classList.toggle('on', b.getAttribute('data-f') === AF.filter);
+  });
+  const box = $('anno_filelist');
+  if (box) box.scrollTop = 0;
+  renderFileList();
+}
+/* v1.15.7：跳转框输入时防抖预热目标图邻域——用户输入序号到按回车之间通常有几百毫秒，
+   这段时间后台把目标图及其 ±3 邻域预热进浏览器缓存，回车跳转时往往已命中，进一步消除卡顿。 */
+let _jumpWarmTimer = null;
+function annoJumpWarmup() {
+  clearTimeout(_jumpWarmTimer);
+  _jumpWarmTimer = setTimeout(() => {
+    const el = $('af_jump');
+    const v = parseInt(el && el.value, 10);
+    const total = AN.names.length;
+    if (!isFinite(v) || v < 1 || v > total || !AN.output) return;
+    const j = v - 1;
+    for (let d = -3; d <= 3; d++) {
+      const k = j + d;
+      if (k < 0 || k >= total) continue;
+      const p = new Image(); p.decoding = 'async';
+      p.src = fileUrl('images', AN.names[k], AN.output);
+    }
+  }, 180);
+}
+/* v1.15.2：在线标注「跳至第 N 张」——N 按当前可见列表计数（筛选时按筛选结果，全部时按绝对序号） */
+function annoJump() {
+  const el = $('af_jump');
+  const v = parseInt(el && el.value, 10);
+  /* v1.15.4：跳转序号按「总图片绝对序号」（1 ~ 总数），不再按筛选后的可见列表计数 */
+  const total = AN.names.length;
+  if (!isFinite(v) || v < 1 || v > total) {
+    toast('请输入 1 ~ ' + total + ' 之间的序号'); return;
+  }
+  /* 目标图若被筛选隐藏则先清空筛选（全部 + 无标签），确保跳转后该图在列表中可见 */
+  if (AF.filter !== 'all' || AN.label) {
+    AF.filter = 'all'; AN.label = '';
+    const lb = $('af_label'); if (lb) lb.value = '';
+    document.querySelectorAll('.af-fb').forEach(b => {
+      b.classList.toggle('on', b.getAttribute('data-f') === 'all');
+    });
+  }
+  const abs = v - 1;
+  annoLoad(abs);
+  if (el) el.blur();
+}
+const SLOT_PREFIX = '__unused_';
+
+/* ---------- 记住每个输出目录上次打开的图片（localStorage + Cookie 双保险） ---------- */
+function annoLastKey(output) {
+  const s = String(output || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return 'vdt_anno_last_' + (h >>> 0).toString(36);
+}
+function annoLastGet(output) {
+  const k = annoLastKey(output);
+  try { const v = localStorage.getItem(k); if (v) return v; } catch (e) {}
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
+  return '';
+}
+function annoLastSet(output, name) {
+  if (!name) return;
+  const k = annoLastKey(output);
+  try { localStorage.setItem(k, name); } catch (e) {}
+  try { document.cookie = k + '=' + encodeURIComponent(name) + ';path=/;max-age=31536000'; } catch (e) {}
+}
+
+/* ---------- 记住每个输出目录上次选中的标签（同一套双保险） ---------- */
+function annoLastClassKey(output) { return annoLastKey(output) + '_cls'; }
+function annoLastClassGet(output) {
+  const k = annoLastClassKey(output);
+  try { const v = localStorage.getItem(k); if (v) return v; } catch (e) {}
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
+  return '';
+}
+function annoLastClassSet(output, name) {
+  if (!name) return;
+  const k = annoLastClassKey(output);
+  try { localStorage.setItem(k, name); } catch (e) {}
+  try { document.cookie = k + '=' + encodeURIComponent(name) + ';path=/;max-age=31536000'; } catch (e) {}
+}
+
+/* ---------- 类别分组 ---------- */
+function annoValidClasses() {
+  const out = [];
+  (AN.baseClasses || []).forEach(n => { if (n && !String(n).startsWith(SLOT_PREFIX)) out.push(n); });
+  (AN.customClasses || []).forEach(c => { if (c && c.name && !String(c.name).startsWith(SLOT_PREFIX)) out.push(c.name); });
+  if (!out.length) {
+    (AN.classes || []).forEach(n => { if (n && !String(n).startsWith(SLOT_PREFIX)) out.push(n); });
+  }
+  /* v1.15.6：无模型且无自建类别时返回空数组，不再伪造 object；
+     画框入口会提示「请先新增类别」，避免删除后 object 复活。 */
+  return out;
+}
+function annoClassIdx(name) {
+  const i = (AN.classes || []).indexOf(name);
+  return i < 0 ? 0 : i;
+}
+function applyClassGroups(r) {
+  if (!r) return;
+  if (r.classes) AN.classes = r.classes.slice();
+  if (r.base_classes) AN.baseClasses = r.base_classes.slice();
+  if (r.custom_classes)
+    AN.customClasses = r.custom_classes.map(x => ({ index:x.index, name:x.name }));
+  if (r.colors) AN.colors = r.colors;
+  if (!AN.baseClasses.length && !AN.customClasses.length)
+    AN.baseClasses = AN.classes.filter(n => !String(n).startsWith(SLOT_PREFIX));
+}
+function syncGroupsFromClasses(a) {
+  if (a && a.custom_classes) {
+    AN.customClasses = a.custom_classes.map(x => ({ index:x.index, name:x.name }));
+    AN.baseClasses = (a.base_classes || []).slice();
+  } else {
+    const ci = new Set((AN.customClasses || []).map(c => c.index));
+    AN.baseClasses = AN.classes.filter((n, i) => !ci.has(i) && !String(n).startsWith(SLOT_PREFIX));
+  }
+  if (!AN.baseClasses.length && !AN.customClasses.length) AN.baseClasses = AN.classes.slice();
+}
+
+/* v1.4 修复「标签不一致」：旧实现每次 renderClassUI 都会先清空隐藏
+   <select> 的所有 option，浏览器随即把它重置为第一个类别，导致刚点选的
+   标签被冲掉、画框时 curClassName() 回退到第一个类别 —— 这正是「右侧
+   选中的标签」与「画框上的标签内容」不一致的根因，自建类别（排在后面）
+   尤其明显。现在以 AN.activeClass 为唯一真值来源，重建 option 后主动恢复。 */
+function curClassName() {
+  const valid = annoValidClasses();
+  /* v1.15.6：无类别时返回空串，画框入口据此拦截，不再伪造 object */
+  return valid.includes(AN.activeClass) ? AN.activeClass : (valid[0] || '');
+}
+function setActiveClass(name, silent) {
+  const valid = annoValidClasses();
+  const next = valid.includes(name) ? name : (valid[0] || '');
+  AN.activeClass = next;
+  renderClassUI();
+  if (!silent && next) toast('当前类别：' + next + '（画框颜色与本标签一致）');
+  return next;
+}
+/* 框上 / 框列表一律显示可读的类别名称：自建类别也显示名称，
+   兼容旧数据中的占位符与 "class N"（按 YOLO 类别 ID 反查名称）。 */
+function boxDisplayName(b) {
+  /* v1.15.6：空名称兜底由 object 改为「未分类」，无模型时不再冒出 object */
+  const n = String((b && b.name) || '').trim() || '未分类';
+  if (!n.startsWith(SLOT_PREFIX) && !/^class\s+\d+$/i.test(n)) return n;
+  const m = /^class\s+(\d+)$/i.exec(n) || /^__unused_(\d+)$/i.exec(n);
+  const i = m ? Number(m[1]) : annoClassIdx(n);
+  const nm = (AN.classes || [])[i];
+  return (nm && !String(nm).startsWith(SLOT_PREFIX)) ? nm : ('class ' + i);
+}
+function updateSelectedLabel() {
+  const name = curClassName();
+  annoLastClassSet(AN.output, name);   /* 选中标签变化即记住，重开时恢复 */
+  const col = classColor(annoClassIdx(name), AN.colors);
+  const fg = textOn(col);
+  const a = $('anno_cur_cls');   /* v1.4 顶部徽章已移除，保留空值保护 */
+  if (a) { a.textContent = '当前标签：' + name; a.style.background = col; a.style.color = fg; }
+  const b = $('anno_sel_label');
+  if (b) { b.textContent = '当前选中标签：' + name; b.style.background = col; b.style.color = fg; }
+}
+function renderClassUI() {
+  /* 类别被删除 / 重命名后，选中标签自动回退到第一个有效类别 */
+  const valid = annoValidClasses();
+  /* v1.15.6：类别为空时不回退 object，保持空，画框入口拦截 */
+  if (!valid.length) AN.activeClass = '';
+  else if (!valid.includes(AN.activeClass)) AN.activeClass = valid[0];
+  const sel = $('anno_class');
+  if (sel) {
+    sel.textContent = '';
+    AN.classes.forEach(n => {
+      const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
+    });
+    /* 关键：重建 option 之后恢复选中值，绝不让浏览器回退到第一项 */
+    sel.value = AN.activeClass;
+  }
+  /* v1.15.5：移除 anno_classlist datalist 填充——新增类别输入框不再需要已有 label 联想 */
+  const cur = curClassName();
+  const base = $('anno_base_pick'), custom = $('anno_custom_pick');
+  if (base) fillChips(base, AN.baseClasses.map(n => ({ name:n })), cur, false);
+  if (custom) fillChips(custom, AN.customClasses, cur, true);
+  updateSelectedLabel();
+  drawAnno();                 /* 画框预览色随选中标签即时变化 */
+}
+
+function fillChips(box, list, cur, editable) {
+  box.textContent = '';
+  if (!list.length) {
+    const e = document.createElement('span'); e.className = 'cls-empty';
+    e.textContent = editable ? '（还没有自建类别，在下方新增）' : '（未读取到模型类别）';
+    box.appendChild(e); return;
+  }
+  list.forEach(item => {
+    const name = item.name;
+    if (!name || String(name).startsWith(SLOT_PREFIX)) return;
+    const idx = annoClassIdx(name);
+    const col = classColor(idx, AN.colors);   /* 与首页 / 检测框完全同一套配色 */
+    const on = name === cur;
+    const s = document.createElement('span');
+    s.className = on ? 'on' : '';
+    /* 与首页「模型内置类别」chips 一致：类别实色背景 + 对比文字色 */
+    s.style.background = col;
+    s.style.color = textOn(col);
+    s.style.borderColor = col;
+    s.style.setProperty('--chip-col', col);
+    s.title = '类别 ID ' + idx + ' · 点击选中后即可在图片上拖拽画框（框色与本标签一致）';
+    const tx = document.createElement('span');
+    tx.textContent = name;
+    tx.onclick = ev => {
+      ev.stopPropagation();
+      setActiveClass(name);   /* v1.4：选中状态不再被 select 重建冲掉，画框即用该标签 */
+    };
+    s.appendChild(tx);
+    if (editable) {
+      const ed = document.createElement('i'); ed.className = 'cc-edit'; ed.textContent = '✎';
+      ed.title = '重命名';
+      ed.onclick = ev => { ev.stopPropagation(); annoEditClass(item, s); };
+      const dl = document.createElement('i'); dl.className = 'cc-del'; dl.textContent = '×';
+      dl.title = '删除该类别';
+      dl.onclick = ev => { ev.stopPropagation(); annoDeleteClass(item); };
+      s.appendChild(ed); s.appendChild(dl);
+    }
+    box.appendChild(s);
+  });
+}
+async function annoAddClass() {
+  const el = $('anno_new_class');
+  const v = (el ? el.value : '').trim();
+  if (!v) return;
+  const r = await post('/api/classes-custom', { output: AN.output, action:'add', name:v });
+  if (!r.ok) { toast(r.error || '新增类别失败'); return; }
+  applyClassGroups(r);
+  if (el) el.value = '';
+  setActiveClass(v, true);       /* v1.4：新增后自动选中该自建类别 */
+  toast('已新增自建类别：' + v);
+}
+function annoEditClass(item, chip) {
+  const box = chip.parentElement;
+  const inp = document.createElement('input');
+  inp.className = 'cc-input'; inp.value = item.name;
+  chip.style.display = 'none';
+  box.insertBefore(inp, chip);
+  inp.focus(); inp.select();
+  let done = false;
+  const cancel = () => {
+    if (done) return; done = true;
+    try { inp.remove(); } catch (e) {}
+    chip.style.display = '';
+  };
+  const commit = async () => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    try { inp.remove(); } catch (e) {}
+    chip.style.display = '';
+    if (!v || v === item.name) return;
+    const r = await post('/api/classes-custom',
+      { output: AN.output, action:'rename', index:item.index, name:v });
+    if (!r.ok) { toast(r.error || '重命名失败'); renderClassUI(); return; }
+    AN.boxes.forEach(b => { if (b.name === item.name) b.name = v; });
+    applyClassGroups(r);
+    if (AN.activeClass === item.name) AN.activeClass = v;   /* v1.4 */
+    renderClassUI(); renderBoxList(); drawAnno();
+    if (AN.boxes.length) markDirty();
+    toast('类别已重命名为：' + v);
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+  });
+  inp.addEventListener('blur', commit);
+}
+async function annoDeleteClass(item) {
+  /* v1.15.6：删掉最后一个类别、且当前图片仍有框用它时，先提示，避免框类别落空 */
+  const others = annoValidClasses().filter(n => n !== item.name);
+  const usedHere = (AN.boxes || []).filter(b => b && b.name === item.name).length;
+  if (!others.length && usedHere) {
+    toast('这是最后一个类别，当前图片有 ' + usedHere + ' 个框用它；请先删框或新增类别再删');
+    return;
+  }
+  const ok = await showConfirm('删除自建类别',
+    '确定删除类别「' + item.name + '」吗？\n\n'
+    + '使用该类别的标注框会改为第一个类别；已保存的其它标签不会错位。', true);
+  if (!ok) return;
+  const r = await post('/api/classes-custom',
+    { output: AN.output, action:'delete', index:item.index });
+  if (!r.ok) { toast(r.error || '删除失败'); return; }
+  const valid = annoValidClasses().filter(n => n !== item.name);
+  const first = valid[0] || '';
+  AN.boxes.forEach(b => { if (b.name === item.name) b.name = first; });
+  applyClassGroups(r);
+  if (AN.activeClass === item.name) AN.activeClass = first;   /* v1.4 */
+  renderClassUI(); renderBoxList(); drawAnno();
+  if (AN.boxes.length) markDirty();
+  toast('已删除自建类别：' + item.name);
+}
+
+/* ---------- 打开 / 关闭 ---------- */
+async function openAnno() {
+  const out = $('in_output').value.trim();
+  if (!out) { toast('请先填写「输出文件夹」并完成抽帧'); return; }
+  const d = await getJson('/api/review-index?' + qs({ output: out, view: 'images' }));
+  if (!d.ok) { toast(d.error || '读取图片列表失败'); return; }
+  if (!d.names || !d.names.length) { toast('images/ 里没有图片，请先完成抽帧'); return; }
+  const c = await getJson('/api/classes?' + qs({
+    output: out, model: $('in_model').value.trim(),
+    classes: $('in_classes').value.trim()
+  }));
+  clearTimeout(AN.saveTimer); AN.saveTimer = null; AN.saving = null;
+  AN.output = out;
+  AN.names = d.names;
+  AN.annotated = new Set(d.annotated || []);
+  /* 新打开时回到「全部」，保证上次位置定位仍然准确 */
+  AF.filter = 'all'; AN.label = '';
+  document.querySelectorAll('.af-fb').forEach(b => {
+    b.classList.toggle('on', b.getAttribute('data-f') === 'all');
+  });
+  $('af_label').innerHTML = '<option value="">全部标签</option>';
+  $('af_label').value = '';
+  await loadLabelUsage(out, true);   /* v1.4.15：每次打开都按最新推理结果刷新 */
+  fillLabelSelect($('af_label'), '');
+  AN.negative = new Set(d.negative || []);
+  /* 自动定位到上次打开的图片：按文件名查找；图片被删或换目录时回退到第一张 */
+  const lastName = annoLastGet(out);
+  const lastIdx = lastName ? AN.names.indexOf(lastName) : -1;
+  AN.idx = lastIdx >= 0 ? lastIdx : 0; AN.dirty = false; AN.undo = []; AN.rev = 0;
+  const rt = $('anno_resume_tip');
+  if (rt) rt.textContent = lastIdx >= 0 ? ('已恢复上次位置：' + lastName) : '从第一张开始（未找到上次位置）';
+  AN.drag = null; AN.drawing = false; AN.createMode = false;
+  const cv0 = $('anno_canvas'); if (cv0) cv0.classList.remove('armed');
+  const tip0 = $('anno_draw_tip');
+  if (tip0) { tip0.textContent = '按 W 开启画框模式（不按 W 无法新建框）'; tip0.style.color = ''; }
+  /* v1.15.6：无模型无类别时后端返回空 classes，不再伪造 object */
+  AN.classes = (c.ok && c.classes) ? c.classes.slice() : [];
+  AN.baseClasses = (c.ok && c.base_classes) ? c.base_classes.slice() : [];
+  AN.customClasses = (c.ok && c.custom_classes)
+    ? c.custom_classes.map(x => ({ index:x.index, name:x.name })) : [];
+  AN.colors = (c.ok && c.colors) ? c.colors : null;
+  if (!AN.baseClasses.length && !AN.customClasses.length)
+    AN.baseClasses = AN.classes.filter(n => !String(n).startsWith(SLOT_PREFIX));
+  const savedClass = annoLastClassGet(out);
+  const validClasses = annoValidClasses();
+  AN.activeClass = (savedClass && validClasses.includes(savedClass))
+    ? savedClass : (validClasses[0] || '');   /* 恢复上次选中的标签；类别已删则回退第一项，空则留空 */
+  $('anno_mask').style.display = 'flex';
+  ensureModalFullscreen('anno_mask', 'anno_fs_btn');
+  renderClassUI(); buildFileList(); renderBoxList(); renderAnnoProgress();
+  await annoLoad(AN.idx);
+  /* 左侧图片列表静默滚到当前图片，不弹「已定位」提示 */
+  const fl = $('anno_filelist');
+  if (fl) fl.scrollTop = Math.max(0, Math.round((AN.idx * AF.rowH - fl.clientHeight / 2) / AF.rowH) * AF.rowH);
+  renderFileList();
+  fetchAnnoStats(true);
+}
+async function closeAnno() {
+  if (AN.output && AN.names[AN.idx]) annoLastSet(AN.output, AN.names[AN.idx]);
+  flushAutoSave();                    /* 后台保存，不等待，关闭不卡顿 */
+  const mk = $('anno_mask');
+  mk.style.display = 'none';
+  mk.classList.remove('fs');
+  const md = mk.querySelector('.modal'); if (md) md.classList.remove('fs');
+  $('anno_fs_btn').textContent = '⛶';
+  AN.img = null;
+  refreshPanelStats();
+  fetchAnnoStats(true);
+}
+/* 界面不再显示保存状态 / 进度徽章；失败时用 toast 提示，不弹模态框 */
+function setSaveState(s) {}
+function renderProgress() { fetchAnnoStats(false); }
+
+/* ---------- 图片列表：虚拟滚动（几万张只渲染可视区约 30 行） ---------- */
+function buildFileList() {
+  const box = $('anno_filelist');
+  if (!box) return;
+  box.textContent = '';
+  const sp = document.createElement('div'); sp.id = 'af_spacer';
+  box.appendChild(sp);
+  if (!AF.built) {
+    box.addEventListener('scroll', () => {
+      if (AF.raf) return;
+      AF.raf = requestAnimationFrame(() => { AF.raf = 0; renderFileList(); });
+    }, { passive: true });
+    AF.built = true;
+  }
+  renderFileList();
+}
+function makeAfRow(i) {
+  const name = AN.names[i];
+  const done = AN.annotated.has(stemOf(name));
+  const neg = AN.negative.has(stemOf(name));
+  const d = document.createElement('div');
+  d.className = 'af-row' + (i === AN.idx ? ' cur' : '') + (neg ? ' neg' : done ? ' done' : '');
+  const n = document.createElement('span'); n.className = 'af-n'; n.textContent = i + 1;
+  const tx = document.createElement('span'); tx.className = 'af-t';
+  tx.textContent = name; tx.title = name;
+  const s = document.createElement('span'); s.className = 'af-s';
+  s.textContent = neg ? '负样本' : done ? '已标注' : '待标注';
+  d.appendChild(n); d.appendChild(tx); d.appendChild(s);
+  d.onclick = () => annoLoad(i);
+  return d;
+}
+function renderFileList() {
+  const box = $('anno_filelist');
+  if (!box) return;
+  const sp = $('af_spacer');
+  if (!sp) { buildFileList(); return; }
+  const idxs = afIndices();
+  const total = idxs ? idxs.length : AN.names.length;
+  sp.style.height = Math.max(1, total * AF.rowH) + 'px';
+  const cnt = $('anno_filecnt'); if (cnt) cnt.textContent = AN.names.length;
+  const st = box.scrollTop || 0, ch = box.clientHeight || 420;
+  const s = Math.max(0, Math.floor(st / AF.rowH) - 8);
+  const e = Math.min(total, Math.ceil((st + ch) / AF.rowH) + 8);
+  const frag = document.createDocumentFragment();
+  for (let k = s; k < e; k++) {
+    const i = idxs ? idxs[k] : k;
+    const d = makeAfRow(i);
+    d.style.position = 'absolute';
+    d.style.top = (k * AF.rowH) + 'px';
+    d.style.left = '8px'; d.style.right = '8px';
+    frag.appendChild(d);
+  }
+  sp.textContent = '';
+  sp.appendChild(frag);
+  renderAnnoProgress();
+}
+function annoGotoCurrent() {
+  const box = $('anno_filelist'); if (!box) return;
+  box.scrollTop = Math.max(0, AN.idx * AF.rowH - box.clientHeight / 2);
+  renderFileList();
+  toast('已定位到当前图片');
+}
+
+/* ---------- 异步保存：抓快照后后台写盘，翻页 / 关闭 / 预览都不等待 ---------- */
+function annoSnapshot() {
+  const name = AN.names[AN.idx];
+  if (!name || !AN.img) return null;
+  return {
+    output: AN.output, name: name,
+    width: AN.natW, height: AN.natH,
+    boxes: AN.boxes.map(b => ({ ...b })),
+    classes: AN.classes.slice()
+  };
+}
+function markDirty() {
+  AN.dirty = true; AN.rev++;
+  scheduleAutoSave();
+}
+function scheduleAutoSave() {
+  clearTimeout(AN.saveTimer);
+  AN.saveTimer = setTimeout(() => { AN.saveTimer = null; autoSave(); }, 150);
+}
+async function autoSave() {
+  if (!AN.dirty) return;
+  const snap = annoSnapshot();
+  if (!snap) return;
+  clearTimeout(AN.saveTimer); AN.saveTimer = null;
+  AN.dirty = false;
+  await persistSnapshot(snap, true);
+}
+function flushAutoSave() {
+  clearTimeout(AN.saveTimer); AN.saveTimer = null;
+  if (!AN.dirty) return;
+  const snap = annoSnapshot();
+  AN.dirty = false;
+  if (snap) persistSnapshot(snap, true);       /* fire-and-forget */
+}
+async function persistSnapshot(snap, auto) {
+  while (AN.saving) { try { await AN.saving; } catch (e) {} }
+  const p = doPersist(snap, auto);
+  AN.saving = p;
+  try { return await p; } finally { if (AN.saving === p) AN.saving = null; }
+}
+async function doPersist(snap, auto) {
+  let r;
+  try {
+    r = await post('/api/annotation', {
+      output: snap.output, name: snap.name,
+      width: snap.width, height: snap.height,
+      boxes: snap.boxes, classes: snap.classes, auto: !!auto
+    });
+  } catch (e) { r = { ok:false, error:String(e) }; }
+  if (!r.ok) { toast('保存失败，请按 Ctrl+S 重试：' + (r.error || '')); return false; }
+  AN.annotated.add(stemOf(snap.name));
+  AN.negative.delete(stemOf(snap.name));
+  renderFileList(); renderProgress();
+  /* v1.4.14：标注已落盘，强制刷新标签使用，让新类别立刻可选 / 置灰 */
+  if (AN.output) {
+    loadLabelUsage(AN.output, true).then(() => {
+      fillLabelSelect($('af_label'), AN.label);
+      fillLabelSelect($('rv_label'), RV.label);
+    });
+  }
+  return true;
+}
+async function annoSave() {
+  clearTimeout(AN.saveTimer); AN.saveTimer = null;
+  const snap = annoSnapshot();
+  if (!snap) { toast('图片尚未加载完成'); return; }
+  AN.dirty = false;
+  const ok = await persistSnapshot(snap, false);
+  if (ok) toast('已保存 ' + snap.boxes.length + ' 个框 → labels/' + stemOf(snap.name) + '.txt');
+}
+
+/* ---------- 加载图片（标签请求与图片加载并行，翻页不等待） ---------- */
+async function annoLoad(i) {
+  flushAutoSave();                       /* 上一张后台保存，不阻塞 */
+  const total = AN.names.length;
+  if (!total) return;
+  const j = Math.max(0, Math.min(total - 1, i));
+  AN.idx = j; AN.rev++;
+  const name = AN.names[j];
+  annoLastSet(AN.output, name);   /* 立即记住位置，图片加载失败也不影响恢复 */
+  const keepImg = AN.img;         /* v1.15.7：保留旧图直到新图就绪，避免跳转瞬间闪白 */
+  AN.boxes = []; AN.selBox = -1; AN.undo = []; AN.dirty = false;
+  AN.drag = null; AN.drawing = false;
+  AN.loading = !!(keepImg && AN.output);
+  renderBoxList(); renderFileList(); drawAnno(); renderAnnoProgress();
+  const token = ++AN.token;
+  const aP = getJson('/api/annotation?' + qs({
+    output: AN.output, name: name,
+    model: $('in_model').value.trim(), classes: $('in_classes').value.trim()
+  })).catch(() => ({ boxes: [] }));
+  const img = new Image();
+  img.decoding = 'async'; img.crossOrigin = 'anonymous';
+  const iP = new Promise(res => { img.onload = () => res(true); img.onerror = () => res(false); });
+  img.src = fileUrl('images', name, AN.output);
+  const [a, ok] = await Promise.all([aP, iP]);
+  if (token !== AN.token) return;         /* 用户又翻页了，丢弃过期结果 */
+  AN.loading = false;
+  if (!ok) { toast('图片加载失败：' + name); AN.img = null; drawAnno(); return; }
+  AN.img = img; AN.natW = img.naturalWidth; AN.natH = img.naturalHeight;
+  if (a.colors) AN.colors = a.colors;
+  if (a.classes && a.classes.length) {
+    AN.classes = a.classes.slice();
+    syncGroupsFromClasses(a);
+    renderClassUI();
+  }
+  AN.norm = a.boxes || [];
+  if (a.error) toast(a.error);
+  AN.boxes = AN.norm.map(b => ({
+    /* v1.4：优先采用后端返回的类别名称（自建类别同样返回真实名称），
+       保证框上标签与右侧标签列表里的名称完全一致 */
+    name: b.name || AN.classes[b.cls] || ('class ' + b.cls),
+    xmin: Math.round((b.cx - b.w / 2) * AN.natW),
+    ymin: Math.round((b.cy - b.h / 2) * AN.natH),
+    xmax: Math.round((b.cx + b.w / 2) * AN.natW),
+    ymax: Math.round((b.cy + b.h / 2) * AN.natH),
+  })).filter(b => b.xmax > b.xmin && b.ymax > b.ymin);
+  AN.selBox = -1;
+  fitAnnoCanvas(); renderBoxList(); drawAnno();
+  /* v1.15.7：前后各预取三张（原 ±1），跳转后连续翻页 / 小范围跳转基本无需等待网络。
+     用集合去重，避免与刚加载的当前图重复请求。 */
+  const seen = new Set([j]);
+  for (let d = -3; d <= 3; d++) {
+    const k = j + d;
+    if (k < 0 || k >= total || seen.has(k)) continue;
+    seen.add(k);
+    const p = new Image(); p.decoding = 'async';
+    p.src = fileUrl('images', AN.names[k], AN.output);
+  }
+}
+function fitAnnoCanvas() {
+  /* 按画布区域重新计算缩放；全屏切换时复用，不重新请求图片、不丢未保存的框 */
+  if (!AN.img) return;
+  const stage = $('anno_stage');
+  const cs = getComputedStyle(stage);
+  const padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const padH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const maxW = Math.max(320, stage.clientWidth - padW);
+  const maxH = Math.max(240, stage.clientHeight - padH);
+  /* 先按等比 contain 定基准，再在 fitAnnoCanvas 里对宽/高最多各拉伸 10% 铺满；上限放宽到 4 倍 */
+  AN.scale = Math.max(0.05, Math.min(4, maxW / Math.max(1, AN.natW),
+                                      maxH / Math.max(1, AN.natH)));
+  AN.dispW = Math.max(1, Math.round(AN.natW * AN.scale));
+  AN.dispH = Math.max(1, Math.round(AN.natH * AN.scale));
+  /* v6：canvas 内部分辨率按原图像素（至少满足设备像素比），显示尺寸单独用 CSS 控制，
+     不再把大图缩小成小画布，在线标注时清晰度不下降。绘制仍以「显示逻辑坐标」为单位，
+     通过 ctx.setTransform(AN.px) 映射到设备像素，框 / 线宽 / 文字大小与原来完全一致。 */
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  /* v1.15.7：画布内部分辨率封顶（长边 ≤ 2048 设备像素）。4K/8K 原图此前按 1:1 建
+     3840×2160+ 画布，跳转重设宽高会重新分配显存并全画布重绘，是卡顿主因之一。
+     封顶后框坐标仍走 natW→dispW→AN.px 换算链、鼠标走 CSS 尺寸，均不受内部分辨率影响，
+     标注精度不变；仅在高倍放大观察极细线条时清晰度略降，换取跳转明显提速。 */
+  const rawPx = Math.max(AN.natW / AN.dispW, dpr);
+  const capPx = 2048 / Math.max(AN.dispW, AN.dispH);
+  AN.px = Math.min(rawPx, Math.max(dpr, capPx));
+  /* 尽量铺满：在等比基准上宽 / 高最多各拉伸 10%，两轴比例差 ≤ 1.1。
+     画布内部坐标仍是等比的 dispW×dispH；CSS 拉伸后 canvasPos 按实际
+     getBoundingClientRect 换算回逻辑坐标，所以画框 / 拖动 / 缩放都不受影响。 */
+  const fx = Math.min(1.1, maxW / Math.max(1, AN.natW * AN.scale));
+  const fy = Math.min(1.1, maxH / Math.max(1, AN.natH * AN.scale));
+  const cv = $('anno_canvas');
+  cv.width  = Math.max(1, Math.round(AN.dispW * AN.px));
+  cv.height = Math.max(1, Math.round(AN.dispH * AN.px));
+  cv.style.width = Math.round(AN.dispW * fx) + 'px';
+  cv.style.height = Math.round(AN.dispH * fy) + 'px';
+  cv.style.maxWidth = cv.style.width;
+  drawAnno();
+}
+function toggleFullscreen(maskId, btnId, refit) {
+  const mask = $(maskId), modal = mask.querySelector('.modal');
+  const on = !modal.classList.contains('fs');
+  modal.classList.toggle('fs', on);
+  mask.classList.toggle('fs', on);
+  $(btnId).textContent = on ? '⤡' : '⛶';
+  if (refit) setTimeout(fitAnnoCanvas, 80);
+}
+function toggleAnnoFullscreen() { toggleFullscreen('anno_mask', 'anno_fs_btn', true); }
+function toggleReviewFullscreen() { toggleFullscreen('review_mask', 'rv_fs_btn', false); }
+
+/* ---------- 绘制：类别分色 + 选中框的 8 个可拖拽控制点 ---------- */
+function handlesOf(b) {
+  const x1 = b.xmin * AN.scale, y1 = b.ymin * AN.scale;
+  const x2 = b.xmax * AN.scale, y2 = b.ymax * AN.scale;
+  const xm = (x1 + x2) / 2, ym = (y1 + y2) / 2;
+  return [
+    { key:'nw', x:x1, y:y1 }, { key:'n',  x:xm, y:y1 }, { key:'ne', x:x2, y:y1 },
+    { key:'e',  x:x2, y:ym }, { key:'se', x:x2, y:y2 }, { key:'s',  x:xm, y:y2 },
+    { key:'sw', x:x1, y:y2 }, { key:'w',  x:x1, y:ym }
+  ];
+}
+
+function curColor() {
+  return classColor(annoClassIdx(curClassName()), AN.colors);
+}
+function resizeCursor(key) {
+  return (key === 'nw' || key === 'se') ? 'nwse-resize'
+       : (key === 'ne' || key === 'sw') ? 'nesw-resize'
+       : (key === 'n' || key === 's') ? 'ns-resize' : 'ew-resize';
+}
+function sizeTag(ctx, x, y, w, h) {
+  /* 微信截图式：画框 / 拖动 / 缩放时显示原图像素尺寸 W × H */
+  ctx.save();
+  const txt = Math.round(w / AN.scale) + ' × ' + Math.round(h / AN.scale);
+  ctx.font = 'bold 12px Consolas, monospace';
+  const tw = ctx.measureText(txt).width + 14;
+  let by = y + h + 8;
+  if (by + 20 > AN.dispH) by = Math.max(0, y - 26);
+  ctx.fillStyle = 'rgba(12,20,26,.82)'; ctx.fillRect(x, by, tw, 20);
+  ctx.fillStyle = '#fff'; ctx.fillText(txt, x + 7, by + 14);
+  ctx.restore();
+}
+/* v1.4：框上方标签统一绘制，内容一律为「标签名称」；
+   拖拽画框的过程中也实时显示右侧选中标签的名称（含自建类别）。 */
+function drawBoxLabel(ctx, x, y, text, col) {
+  ctx.save();
+  ctx.font = '12px Consolas, monospace';
+  const tw = ctx.measureText(text).width;
+  const ty = Math.max(0, y - 19);
+  ctx.fillStyle = col;
+  ctx.fillRect(x, ty, tw + 10, 19);
+  ctx.fillStyle = textOn(col);
+  ctx.fillText(text, x + 5, ty + 13);
+  ctx.restore();
+}
+function drawAnno() {
+  const cv = $('anno_canvas');
+  if (!cv.width || !cv.height) return;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(AN.px, 0, 0, AN.px, 0, 0);
+  if (AN.img) ctx.drawImage(AN.img, 0, 0, AN.dispW, AN.dispH);
+  ctx.font = '12px Consolas, monospace';
+  AN.boxes.forEach((b, i) => {
+    const x = b.xmin * AN.scale, y = b.ymin * AN.scale;
+    const w = (b.xmax - b.xmin) * AN.scale, h = (b.ymax - b.ymin) * AN.scale;
+    const hot = i === AN.selBox;
+    const col = classColor(annoClassIdx(b.name), AN.colors);
+    ctx.lineWidth = hot ? 3 : 2;
+    ctx.strokeStyle = col;
+    ctx.strokeRect(x, y, w, h);
+    /* v6：框上只显示类别名（与 labels/ 里的 YOLO 标注一致），不再显示索引序号 */
+    drawBoxLabel(ctx, x, y, boxDisplayName(b), col);
+    if (hot) {
+      /* 微信截图风格：白色虚线外框 + 深色描边 + 8 个圆形控制点 */
+      ctx.save();
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+      ctx.lineDashOffset = 6; ctx.strokeStyle = '#fff';
+      ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+      ctx.restore();
+      handlesOf(b).forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.stroke();
+      });
+      if (AN.drag) sizeTag(ctx, x, y, w, h);
+    }
+  });
+  if (AN.drawing) {
+    const x = Math.min(AN.startX, AN.curX), y = Math.min(AN.startY, AN.curY);
+    const w = Math.abs(AN.curX - AN.startX), h = Math.abs(AN.curY - AN.startY);
+    const col = curColor();          /* 画框颜色 = 右侧当前选中的标签颜色 */
+    ctx.save();
+    ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.strokeStyle = col; ctx.strokeRect(x, y, w, h);
+    ctx.restore();
+    /* v1.4：画框时框上方实时显示右侧选中标签名称，自建类别也显示名称 */
+    drawBoxLabel(ctx, x, y, curClassName(), col);
+    sizeTag(ctx, x, y, w, h);
+  }
+  /* v1.15.7：切图加载期间在保留的旧图上盖一层提示，避免闪白又让用户知道正在切换 */
+  if (AN.loading && AN.img) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.fillRect(0, 0, AN.dispW, AN.dispH);
+    const cx = AN.dispW / 2, cy = AN.dispH / 2;
+    ctx.fillStyle = 'rgba(0,0,0,.62)';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(cx - 62, cy - 20, 124, 40, 10) : ctx.rect(cx - 62, cy - 20, 124, 40);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = '500 16px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('加载中…', cx, cy + 1);
+    ctx.restore();
+  }
+}
+function canvasPos(e) {
+  const cv = $('anno_canvas'), r = cv.getBoundingClientRect();
+  /* v6：返回「显示逻辑坐标」（与原 cv.width=dispW 时完全一致）。
+     canvas 内部分辨率提升后，鼠标换算与框命中 / 拖动 / 缩放逻辑均无需改动。 */
+  return { x: (e.clientX - r.left) * (AN.dispW / Math.max(1, r.width)),
+           y: (e.clientY - r.top) * (AN.dispH / Math.max(1, r.height)) };
+}
+function hitBox(x, y) {
+  for (let i = AN.boxes.length - 1; i >= 0; i--) {
+    const b = AN.boxes[i];
+    if (x >= b.xmin && x <= b.xmax && y >= b.ymin && y <= b.ymax) return i;
+  }
+  return -1;
+}
+function hitHandle(x, y) {
+  if (AN.selBox < 0 || !AN.boxes[AN.selBox]) return null;
+  for (const p of handlesOf(AN.boxes[AN.selBox])) {
+    if (Math.abs(x - p.x) <= 10 && Math.abs(y - p.y) <= 10)
+      return { i: AN.selBox, key: p.key, orig: { ...AN.boxes[AN.selBox] } };
+  }
+  return null;
+}
+function resizeBox(b, o, key, dx, dy) {
+  let x1 = o.xmin, y1 = o.ymin, x2 = o.xmax, y2 = o.ymax;
+  if (key.indexOf('w') >= 0) x1 = o.xmin + dx;
+  if (key.indexOf('e') >= 0) x2 = o.xmax + dx;
+  if (key.indexOf('n') >= 0) y1 = o.ymin + dy;
+  if (key.indexOf('s') >= 0) y2 = o.ymax + dy;
+  x1 = Math.max(0, Math.min(x1, AN.natW)); x2 = Math.max(0, Math.min(x2, AN.natW));
+  y1 = Math.max(0, Math.min(y1, AN.natH)); y2 = Math.max(0, Math.min(y2, AN.natH));
+  if (x2 - x1 < 4) { if (key.indexOf('w') >= 0) x1 = x2 - 4; else x2 = x1 + 4; }
+  if (y2 - y1 < 4) { if (key.indexOf('n') >= 0) y1 = y2 - 4; else y2 = y1 + 4; }
+  b.xmin = Math.round(Math.max(0, x1)); b.ymin = Math.round(Math.max(0, y1));
+  b.xmax = Math.round(Math.min(AN.natW, x2)); b.ymax = Math.round(Math.min(AN.natH, y2));
+}
+function annoDrawMode() {
+  /* v6：W 是新建框的唯一入口；未开启画框模式时，空白处拖拽不会新建框 */
+  /* v1.15.6：没有任何类别时禁止进入画框模式，提示先新增类别 */
+  if (!AN.createMode && !annoValidClasses().length) {
+    toast('请先新增一个类别，再按 W 画框');
+    return;
+  }
+  AN.createMode = !AN.createMode;
+  const cv = $('anno_canvas'); if (cv) cv.classList.toggle('armed', AN.createMode);
+  const tip = $('anno_draw_tip');
+  if (tip) {
+    tip.textContent = AN.createMode
+      ? '画框模式已开启（W）：拖拽画新框，再按 W 退出'
+      : '按 W 开启画框模式（不按 W 无法新建框）';
+    tip.style.color = AN.createMode ? 'var(--ok)' : '';
+  }
+  toast(AN.createMode ? '画框模式已开启：拖拽画新框'
+                      : '已退出画框模式：按 W 才能新建框');
+}
+function annoBegin(e) {
+  if (!AN.img) return;
+  const p = canvasPos(e);
+  if (!AN.createMode) {
+    const h = hitHandle(p.x, p.y);
+    if (h) {
+      pushUndo();
+      AN.drag = { mode:'resize', i:h.i, key:h.key, orig:h.orig, start:p };
+      AN.selBox = h.i;
+      setActiveClass(AN.boxes[h.i].name, true);   /* v1.4：右侧标签同步选中该框的类别 */
+      renderBoxList(); drawAnno(); e.preventDefault(); return;
+    }
+    const hit = hitBox(p.x / AN.scale, p.y / AN.scale);
+    if (hit >= 0) {
+      pushUndo();
+      AN.drag = { mode:'move', i:hit, orig:{ ...AN.boxes[hit] }, start:p };
+      AN.selBox = hit;
+      setActiveClass(AN.boxes[hit].name, true);   /* v1.4 */
+      renderBoxList(); drawAnno(); e.preventDefault(); return;
+    }
+    /* v6：未按 W 时只能选中 / 拖动 / 缩放已有框，空白处拖拽不再自动新建框 */
+    return;
+  }
+  AN.drawing = true; AN.startX = p.x; AN.startY = p.y; AN.curX = p.x; AN.curY = p.y;
+  e.preventDefault();
+}
+
+function annoMove(e) {
+  const cv = $('anno_canvas');
+  if (AN.drag) {
+    if (cv) cv.style.cursor = (AN.drag.mode === 'move') ? 'move' : resizeCursor(AN.drag.key);
+    const p = canvasPos(e);
+    const dx = (p.x - AN.drag.start.x) / AN.scale;
+    const dy = (p.y - AN.drag.start.y) / AN.scale;
+    const b = AN.boxes[AN.drag.i], o = AN.drag.orig;
+    if (!b) return;
+    if (AN.drag.mode === 'move') {
+      const w = o.xmax - o.xmin, h = o.ymax - o.ymin;
+      const nx = Math.max(0, Math.min(o.xmin + dx, AN.natW - w));
+      const ny = Math.max(0, Math.min(o.ymin + dy, AN.natH - h));
+      b.xmin = Math.round(nx); b.ymin = Math.round(ny);
+      b.xmax = Math.round(nx + w); b.ymax = Math.round(ny + h);
+    } else {
+      resizeBox(b, o, AN.drag.key, dx, dy);
+    }
+    drawAnno(); e.preventDefault(); return;
+  }
+  if (AN.drawing) {
+    const p = canvasPos(e); AN.curX = p.x; AN.curY = p.y; drawAnno();
+    return;
+  }
+  /* 微信截图式光标：四角/四边=缩放、框内=移动、空白=十字画框 */
+  if (!AN.img || !cv) return;
+  const p = canvasPos(e);
+  const h = hitHandle(p.x, p.y);
+  let cur = AN.createMode ? 'crosshair' : 'default';
+  if (h) cur = resizeCursor(h.key);
+  else if (hitBox(p.x / AN.scale, p.y / AN.scale) >= 0) cur = 'move';
+  if (cv.style.cursor !== cur) cv.style.cursor = cur;
+}
+
+function annoEnd(e) {
+  const cv = $('anno_canvas');
+  if (cv) cv.style.cursor = 'crosshair';
+  if (AN.drag) {
+    AN.drag = null; markDirty(); renderBoxList(); drawAnno(); return;
+  }
+  if (!AN.drawing) return;
+  AN.drawing = false;
+  const p = canvasPos(e); AN.curX = p.x; AN.curY = p.y;
+  const x1 = Math.min(AN.startX, AN.curX), x2 = Math.max(AN.startX, AN.curX);
+  const y1 = Math.min(AN.startY, AN.curY), y2 = Math.max(AN.startY, AN.curY);
+  if (x2 - x1 < 4 || y2 - y1 < 4) { drawAnno(); return; }
+  const name = curClassName();
+  /* v1.15.6：无类别时不产生框，避免生成名为 object 的野框 */
+  if (!name) { toast('请先新增一个类别再画框'); AN.createMode = false; drawAnno(); return; }
+  pushUndo();
+  AN.boxes.push({
+    name: name,
+    xmin: Math.round(x1 / AN.scale), ymin: Math.round(y1 / AN.scale),
+    xmax: Math.round(x2 / AN.scale), ymax: Math.round(y2 / AN.scale)
+  });
+  AN.selBox = AN.boxes.length - 1;
+  markDirty();                       /* 画完即保存（150ms 防抖，异步不阻塞） */
+  renderBoxList(); drawAnno();
+  const list = $('anno_boxlist');    /* 底部标注框自动滚动到新框 */
+  if (list) list.scrollTop = list.scrollHeight;
+}
+function annoCycleClass(e) {
+  const p = canvasPos(e);
+  const hit = hitBox(p.x / AN.scale, p.y / AN.scale);
+  if (hit < 0) return;
+  const list = annoValidClasses();
+  if (!list.length) return;
+  const cur = AN.boxes[hit].name, j = list.indexOf(cur);
+  const nn = list[(j + 1 + list.length) % list.length];
+  pushUndo(); AN.boxes[hit].name = nn; AN.selBox = hit; AN.activeClass = nn;
+  markDirty(); renderClassUI(); renderBoxList(); drawAnno();   /* v1.4：右侧标签同步 */
+  toast('标注框类别 → ' + nn);
+}
+
+/* ---------- 标注框列表：每行可直接改类别 ---------- */
+
+function renderBoxList() {
+  const box = $('anno_boxlist'); if (!box) return;
+  box.textContent = '';
+  const cnt = $('anno_boxcnt'); if (cnt) cnt.textContent = AN.boxes.length;
+  if (!AN.boxes.length) {
+    const d = document.createElement('div'); d.className = 'empty';
+    d.textContent = '（暂无标注框，按 W 开启画框模式后拖拽新建）'; box.appendChild(d); return;
+  }
+  const list = annoValidClasses();
+  AN.boxes.forEach((b, i) => {
+    const r = document.createElement('div');
+    r.className = 'boxrow' + (i === AN.selBox ? ' sel' : '');
+    /* v6：右侧框列表不再显示数字索引，徽章直接显示类别名（与 labels/ 标注同步） */
+    const n = document.createElement('span'); n.className = 'bn'; n.textContent = boxDisplayName(b);
+    const col = classColor(annoClassIdx(b.name), AN.colors);
+    n.style.background = col; n.style.color = textOn(col);
+    const sel = document.createElement('select'); sel.className = 'box-cls';
+    sel.style.borderLeftColor = col; sel.style.fontWeight = '700';
+    list.forEach(nm => { const o = document.createElement('option'); o.value = nm; o.textContent = nm; sel.appendChild(o); });
+    /* v1.4：下拉框显示可读的类别名称（自建类别显示名称），值仍为真实类别名 */
+    const dn = boxDisplayName(b);
+    if (!list.includes(b.name)) {
+      const o0 = document.createElement('option'); o0.value = b.name; o0.textContent = dn; sel.appendChild(o0);
+    }
+    sel.value = b.name;
+    sel.onclick = ev => ev.stopPropagation();
+    sel.onchange = () => {
+      pushUndo(); b.name = sel.value; AN.selBox = i;
+      AN.activeClass = sel.value;                 /* v1.4：右侧选中标签同步 */
+      markDirty(); renderClassUI(); renderBoxList(); drawAnno(); toast('类别 → ' + sel.value);
+    };
+    /* v6：右侧标注框不再显示具体坐标 */
+    const t = document.createElement('span'); t.className = 'bt';
+    t.textContent = ''; t.style.display = 'none';
+    const x = document.createElement('button'); x.className = 'bx'; x.title = '删除此框';
+    x.innerHTML = '<svg class="ic"><use href="#i-x"/></svg>';
+    x.onclick = ev => { ev.stopPropagation(); annoDeleteBox(i); };
+    r.appendChild(n); r.appendChild(sel); r.appendChild(t); r.appendChild(x);
+    /* v1.3 点某个标注框，右侧对应标签也同步被选中显示 */
+    r.onclick = () => {
+      AN.selBox = i;
+      AN.activeClass = b.name;        /* v1.4：点框同步右侧选中标签 */
+      renderClassUI(); renderBoxList(); drawAnno();
+    };
+    box.appendChild(r);
+  });
+}
+function pushUndo() {
+  AN.undo.push(JSON.stringify(AN.boxes));
+  if (AN.undo.length > 40) AN.undo.shift();
+}
+function annoDeleteBox(i) {
+  if (i < 0 || i >= AN.boxes.length) return;
+  pushUndo(); AN.boxes.splice(i, 1);
+  AN.selBox = -1; markDirty(); renderBoxList(); drawAnno();
+}
+function annoUndo() {
+  if (!AN.undo.length) { toast('没有可撤销的操作'); return; }
+  AN.boxes = JSON.parse(AN.undo.pop());
+  if (AN.selBox >= AN.boxes.length) AN.selBox = AN.boxes.length - 1;
+  markDirty(); renderBoxList(); drawAnno();
+}
+function annoDuplicate() {
+  if (!AN.boxes.length) { toast('还没有可复制的框'); return; }
+  const src = AN.boxes[AN.selBox >= 0 ? AN.selBox : AN.boxes.length - 1];
+  const off = Math.max(6, Math.round(Math.min(AN.natW, AN.natH) * 0.01));
+  const b = { name: src.name,
+              xmin: src.xmin + off, ymin: src.ymin + off,
+              xmax: Math.min(src.xmax + off, AN.natW), ymax: Math.min(src.ymax + off, AN.natH) };
+  if (b.xmax - b.xmin < 4 || b.ymax - b.ymin < 4) { toast('已到图片边缘，无法复制'); return; }
+  pushUndo(); AN.boxes.push(b); AN.selBox = AN.boxes.length - 1;
+  markDirty(); renderBoxList(); drawAnno();
+}
+
+/* ---------- 负样本：仅保留单张空标签（v6 移除「全部负样本」「取消全部负样本」） ---------- */
+async function annoNegative() {
+  const name = AN.names[AN.idx];
+  if (!name) return;
+  clearTimeout(AN.saveTimer); AN.saveTimer = null;
+  AN.dirty = false; AN.rev++;
+  const r = await post('/api/negative', { output: AN.output, names: [name] });
+  if (!r.ok) { toast(r.error || '标记失败'); return; }
+  AN.annotated.add(stemOf(name));
+  AN.negative.add(stemOf(name));
+  AN.boxes = []; AN.selBox = -1; AN.undo = [];
+  renderBoxList(); renderFileList(); drawAnno(); fetchAnnoStats(true);
+  loadLabelUsage(AN.output, true).then(() => {
+    fillLabelSelect($('af_label'), AN.label);
+    fillLabelSelect($('rv_label'), RV.label);
+  });
+  toast('已标记负样本（空标签）');
+  const total = AN.names.length;
+  for (let k = 1; k <= total; k++) {
+    const j = (AN.idx + k) % total;
+    if (!AN.annotated.has(stemOf(AN.names[j]))) { await annoLoad(j); return; }
+  }
+}
+/* v6：批量负样本 / 取消全部负样本功能已移除，仅保留单张「空标签」 */
+
+/* ---------- 删除当前图像：同步清理 images/、labeled/ 与 labels/ ---------- */
+async function annoDeleteImage() {
+  const name = AN.names[AN.idx];
+  if (!name) { toast('没有可删除的图片'); return; }
+  if (AN.deleting) return;
+  AN.deleting = true;
+  try {
+    /* 先落定待保存标注，避免删除后自动保存把 labels/ 重新写回来 */
+    clearTimeout(AN.saveTimer); AN.saveTimer = null;
+    if (AN.saving) { try { await AN.saving; } catch (e) {} }
+    AN.dirty = false;
+    const r = await post('/api/review-delete', { output: AN.output, names: [name] });
+    if (!r.ok) { toast(r.error || '删除失败'); return; }
+    const removed = r.removed || {};
+    const at = AN.idx;
+    AN.names.splice(at, 1);
+    const stem = stemOf(name);
+    AN.annotated.delete(stem);
+    AN.negative.delete(stem);
+    AN.token++;                       /* 作废仍在途的图片 / 标签加载 */
+    AN.boxes = []; AN.selBox = -1; AN.undo = []; AN.dirty = false; AN.img = null;
+    AN.idx = Math.min(at, Math.max(0, AN.names.length - 1));
+    if (!AN.names.length) {
+      await closeAnno();
+    } else {
+      buildFileList(); renderBoxList(); drawAnno();
+      await annoLoad(AN.idx);
+    }
+    fetchAnnoStats(true);
+    refreshCleanStats();
+    refreshPanelStats();
+    toast('已删除 ' + name + '（images ' + (removed.images || 0)
+      + ' / labeled ' + (removed.labeled || 0) + ' / labels ' + (removed.yolo || 0) + '）');
+  } finally {
+    AN.deleting = false;
+  }
+}
+
+/* ---------- 外部文件同步 / 刷新 ---------- */
+let annoSyncing = false;
+async function annoSync() {
+  if (annoSyncing) return;
+  annoSyncing = true;
+  const mk = $('anno_mask');
+  const inAnno = !!(mk && mk.style.display === 'flex');
+  const out = (inAnno && AN.output) ? AN.output
+    : ($('in_output') ? $('in_output').value.trim() : '');
+  if (!out) { toast('请先填写「输出文件夹」'); annoSyncing = false; return; }
+  try {
+    if (inAnno) {
+      flushAutoSave();
+      if (AN.saving) { try { await AN.saving; } catch (e) {} }
+    }
+    const r = await post('/api/anno-sync', { output: out });
+    if (!r.ok) { toast(r.error || '同步失败'); return; }
+    const moved = (r.moved_images || 0) + (r.moved_labels || 0) + (r.moved_labeled || 0);
+    toast(moved
+      ? ('同步完成：labeled 缺图移除原图 ' + (r.moved_images || 0) + ' 张、孤立标签 '
+        + (r.moved_labels || 0) + ' 个、孤立标注图 ' + (r.moved_labeled || 0)
+        + ' 张，已移到 ' + r.backup)
+      : '同步完成：没有需要处理的孤立文件');
+    if (inAnno) {
+      $('in_output').value = out;
+      await openAnno();
+    } else {
+      fetchAnnoStats(true);
+      refreshPanelStats();
+      const rvm = $('review_mask');
+      if (rvm && rvm.style.display === 'flex') { RV.output = out; await loadReview(); }
+    }
+  } catch (e) {
+    toast('同步失败：' + (e.message || e));
+  } finally {
+    annoSyncing = false;
+  }
+}
+
+/* ---------- 数据集导出 / 清理 ---------- */
+let annoExporting = false, EXPORT_CTX = null;
+async function annoExport() {
+  if (annoExporting) return;
+  annoExporting = true;
+  const tip = $('anno_export_tip');
+  /* 标注窗口内用 AN.output；从步骤 3 面板直接用「输出文件夹」输入框 */
+  const mk = $('anno_mask');
+  const inAnno = !!(mk && mk.style.display === 'flex');
+  const out = (inAnno && AN.output) ? AN.output
+    : ($('in_output') ? $('in_output').value.trim() : '');
+  if (!out) { toast('请先填写「输出文件夹」'); return; }
+  try {
+    if (inAnno) {
+      flushAutoSave();                /* 先落定当前图的自动保存 */
+      if (AN.saving) { try { await AN.saving; } catch (e) {} }
+    }
+    /* v1.4.8：统计仅供显示，未标注完成也允许导出 */
+    let st;
+    try {
+      st = await getJson('/api/anno-export-check?' + qs({ output: out }));
+    } catch (e) { toast('导出检查失败：' + (e.message || e)); return; }
+    if (!st || !st.ok) { toast((st && st.error) || '导出检查失败'); return; }
+    if (!st.total) { toast('images/ 里没有图片，无法导出'); return; }
+    EXPORT_CTX = { out: out, inAnno: inAnno, total: st.total,
+                   pending: Math.max(0, st.pending || 0) };
+    const sm = $('ex_summary');
+    if (sm) sm.textContent = '共 ' + st.total + ' 张图片 · '
+      + (st.annotated || 0) + ' 张已标注'
+      + (EXPORT_CTX.pending ? ' · ' + EXPORT_CTX.pending + ' 张未标注（仍会打包）' : '');
+    const folder = String(out).replace(/[\\\/]+$/, '')
+      .split(/[\\\/]/).filter(Boolean).pop() || 'dataset';
+    /* 保存位置记忆：上次填的文件夹，没有则用输出文件夹 */
+    let lastDir = '';
+    try { lastDir = localStorage.getItem('vdt_export_dir') || ''; } catch (e) {}
+    $('ex_save_dir').value = lastDir || out;
+    $('ex_save_name').value = folder + '_dataset_' + st.total + 'img.zip';
+    $('export_save_mask').style.display = 'flex';
+  } catch (e) {
+    toast('导出失败：' + (e.message || e));
+  } finally {
+    if (tip) tip.textContent = '';
+    annoExporting = false;
+  }
+}
+function closeExportSave() {
+  $('export_save_mask').style.display = 'none';
+  EXPORT_CTX = null;
+}
+async function confirmExportSave() {
+  if (!EXPORT_CTX) return;
+  const ctx = EXPORT_CTX;
+  const dir = $('ex_save_dir').value.trim();
+  const name = $('ex_save_name').value.trim();
+  if (!name) { toast('请填写文件名'); return; }
+  if (!/\.zip$/i.test(name)) { toast('文件名必须以 .zip 结尾'); return; }
+  const dest = dir ? (dir.replace(/[\\\/]+$/, '') + '/' + name) : name;
+  const btn = $('ex_save_ok');
+  btn.disabled = true; btn.textContent = '导出中…';
+  try {
+    const r = await post('/api/anno-export-save',
+      { output: ctx.out, dest: dest });
+    if (!r.ok) { toast(r.error || '导出失败'); return; }
+    try { localStorage.setItem('vdt_export_dir', dir); } catch (e) {}
+    closeExportSave();
+    toast('数据集已保存：' + r.path + '（' + (r.images || 0) + ' 张图，'
+      + (r.labels || 0) + ' 个标签'
+      + (ctx.pending ? '，未标注 ' + ctx.pending + ' 张' : '')
+      + '，原文件均未删除）');
+    fetchAnnoStats(true);
+  } catch (e) {
+    toast('导出失败：' + (e.message || e));
+  } finally {
+    btn.disabled = false; btn.innerHTML = '<svg class="ic"><use href="#i-check"/></svg>开始导出';
+  }
+}
+
+/* ---------- 翻页 / 快捷键 ---------- */
+function annoPrev() { annoLoad(AN.idx - 1); }
+function annoNext() { annoLoad(AN.idx + 1); }
+function annoKey(e) {
+  const ctrl = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase();
+  if (ctrl && k === 's') { e.preventDefault(); annoSave(); return; }
+  if (ctrl && k === 'z') { e.preventDefault(); annoUndo(); return; }
+  if (ctrl && k === 'd') { e.preventDefault(); annoDuplicate(); return; }
+  if (ctrl || e.altKey) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); annoPrev(); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); annoNext(); return; }
+  if (typing()) return;
+  /* Shift+Del：删除当前图像；单独 Del 仍是删除选中的标注框 */
+  if (e.shiftKey && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); annoDeleteImage(); return; }
+  if (k === 'a') { e.preventDefault(); annoPrev(); }
+  else if (k === 'd') { e.preventDefault(); annoNext(); }
+  else if (k === 'w') { e.preventDefault(); annoDrawMode(); }
+  else if (k === 'n') { e.preventDefault(); annoNegative(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (AN.selBox >= 0) { e.preventDefault(); annoDeleteBox(AN.selBox); }
+  }
+}
+(function bindCanvas() {
+  const cv = $('anno_canvas');
+  cv.classList.toggle('armed', AN.createMode);
+  cv.addEventListener('mousedown', annoBegin);
+  cv.addEventListener('mousemove', annoMove);
+  cv.addEventListener('mouseup', annoEnd);
+  cv.addEventListener('mouseleave', e => { if (AN.drawing || AN.drag) annoEnd(e); });
+  cv.addEventListener('dblclick', annoCycleClass);
+  /* 全屏 / 窗口尺寸变化时自动重排画布，不重新请求图片 */
+  const st = $('anno_stage');
+  if (st && window.ResizeObserver) {
+    let tm = 0;
+    new ResizeObserver(() => {
+      clearTimeout(tm); tm = setTimeout(fitAnnoCanvas, 90);
+    }).observe(st);
+  } else {
+    window.addEventListener('resize', () => {
+      clearTimeout(window.__anRs);
+      window.__anRs = setTimeout(fitAnnoCanvas, 120);
+    });
+  }
+})();
+</script>
+</body>
+</html>
